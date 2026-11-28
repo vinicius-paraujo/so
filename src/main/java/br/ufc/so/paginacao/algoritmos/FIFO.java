@@ -13,12 +13,6 @@ public class FIFO implements AlgoritmoSubstituicao {
 
     @Override
     public int escolheVitima(Frame[] frames, int instante) {
-        int vitima = 0;
-        for (int i = 1; i < frames.length; i++) {
-            if (frames[i].cargaEm() < frames[vitima].cargaEm()) {
-                vitima = i;
-            }
-        }
-        return vitima;
+        return Escolha.menor(frames, Frame::cargaEm);
     }
 }

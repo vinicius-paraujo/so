@@ -13,7 +13,9 @@ public final class Algoritmos {
     public static AlgoritmoSubstituicao cria(String nome, List<Referencia> referencias) {
         return switch (nome) {
             case "fifo" -> new FIFO();
-            case "lru", "opt", "clock", "nru", "lfu", "mfu" ->
+            case "lru" -> new LRU();
+            case "opt" -> new Otimo(referencias);
+            case "clock", "nru", "lfu", "mfu" ->
                     throw new UnsupportedOperationException("Algoritmo ainda não implementado: " + nome);
             default -> throw new IllegalArgumentException("Algoritmo desconhecido: " + nome);
         };
