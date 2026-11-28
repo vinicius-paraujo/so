@@ -4,6 +4,7 @@ import br.ufc.so.alocacao.comandos.Execucao;
 import br.ufc.so.alocacao.nucleo.Bloco;
 import br.ufc.so.alocacao.nucleo.Memoria;
 import br.ufc.so.alocacao.nucleo.Relato;
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -17,8 +18,13 @@ import java.awt.Stroke;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import javax.swing.JComponent;
+import javax.swing.Timer;
 import javax.swing.ToolTipManager;
 
 // Desenha a memória inteira na largura disponível, com escala de endereços, e destaca o que mudou no passo.
@@ -31,11 +37,17 @@ public final class MapaMemoria extends JComponent {
     private static final int ALTURA_MAXIMA_DA_BARRA = 170;
     private static final int ESPACO_DA_ESCALA = 34;
     private static final int ESPACO_MINIMO_DA_ESCALA = 56;
+    static final long DURACAO_DA_ANIMACAO_MS = 450;
 
     private Memoria memoria = new Memoria();
     private String comando;
     private Execucao execucao;
     private boolean mostrarPonteiro;
+
+    // Estado anterior durante a transição animada; null quando não há animação em curso.
+    private Memoria anterior;
+    private long inicioDaAnimacao;
+    private final Timer quadros = new Timer(15, evento -> proximoQuadro());
 
     public MapaMemoria() {
         setOpaque(true);
@@ -44,11 +56,79 @@ public final class MapaMemoria extends JComponent {
     }
 
     public void mostra(Memoria memoria, String comando, Execucao execucao, boolean mostrarPonteiro) {
+        mostra(memoria, comando, execucao, mostrarPonteiro, null);
+    }
+
+    // Com o estado anterior, anima a passagem dele para o novo. A animação é só visual: o estado mostrado
+    // e o usado pelas dicas do mouse já são os novos desde o início.
+    public void mostra(Memoria memoria, String comando, Execucao execucao, boolean mostrarPonteiro, Memoria anterior) {
         this.memoria = memoria;
         this.comando = comando;
         this.execucao = execucao;
         this.mostrarPonteiro = mostrarPonteiro;
+        boolean animavel = anterior != null && anterior.tamanho() == memoria.tamanho() && memoria.tamanho() > 0;
+        this.anterior = animavel ? anterior : null;
+        if (animavel) {
+            inicioDaAnimacao = System.nanoTime();
+            quadros.start();
+        } else {
+            quadros.stop();
+        }
         repaint();
+    }
+
+    public boolean animando() {
+        return anterior != null;
+    }
+
+    private double progresso() {
+        double decorrido = (System.nanoTime() - inicioDaAnimacao) / 1_000_000.0;
+        return Math.min(1.0, decorrido / DURACAO_DA_ANIMACAO_MS);
+    }
+
+    private void proximoQuadro() {
+        if (progresso() >= 1.0) {
+            anterior = null;
+            quadros.stop();
+        }
+        repaint();
+    }
+
+    // Aceleração e desaceleração suaves: começa e termina devagar.
+    static double suaviza(double t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    // Um bloco alocado em um quadro da transição: posição e tamanho interpolados e a opacidade.
+    record Peca(Bloco bloco, double inicio, double tamanho, double opacidade) {
+    }
+
+    // Blocos presentes antes e depois deslizam de uma posição para a outra (defrag); blocos novos crescem
+    // a partir do início do buraco e aparecem (alloc); blocos liberados desaparecem (free). t vai de 0 a 1.
+    static List<Peca> pecasDaTransicao(Memoria antes, Memoria depois, double t) {
+        Map<Integer, Bloco> blocosAntes = new HashMap<>();
+        for (Bloco bloco : antes.blocos()) {
+            if (!bloco.estaLivre()) {
+                blocosAntes.put(bloco.id(), bloco);
+            }
+        }
+        List<Peca> pecas = new ArrayList<>();
+        for (Bloco bloco : depois.blocos()) {
+            if (bloco.estaLivre()) {
+                continue;
+            }
+            Bloco era = blocosAntes.remove(bloco.id());
+            if (era == null) {
+                pecas.add(new Peca(bloco, bloco.inicio(), bloco.tamanho() * t, t));
+            } else {
+                pecas.add(new Peca(bloco, era.inicio() + (bloco.inicio() - era.inicio()) * t,
+                        era.tamanho() + (bloco.tamanho() - era.tamanho()) * t, 1));
+            }
+        }
+        for (Bloco liberado : blocosAntes.values()) {
+            pecas.add(new Peca(liberado, liberado.inicio(), liberado.tamanho(), 1 - t));
+        }
+        return pecas;
     }
 
     @Override
@@ -63,8 +143,8 @@ public final class MapaMemoria extends JComponent {
     }
 
     // Posição horizontal do endereço; o fim da memória coincide com a borda direita da barra.
-    static double xDoEndereco(int endereco, int tamanhoMemoria, int larguraTotal) {
-        return MARGEM + (double) endereco * (larguraTotal - 2 * MARGEM) / tamanhoMemoria;
+    static double xDoEndereco(double endereco, int tamanhoMemoria, int larguraTotal) {
+        return MARGEM + endereco * (larguraTotal - 2 * MARGEM) / tamanhoMemoria;
     }
 
     // Endereço sob a posição x, ou -1 fora da barra.
@@ -136,42 +216,60 @@ public final class MapaMemoria extends JComponent {
             return;
         }
 
-        for (Bloco bloco : memoria.blocos()) {
-            desenhaBloco(g, bloco);
+        double t = animando() ? suaviza(progresso()) : 1;
+        if (animando()) {
+            // Fundo inteiro como buraco; os blocos são desenhados por cima, nas posições do quadro.
+            desenhaBuraco(g, faixa(0, memoria.tamanho()));
+            for (Peca peca : pecasDaTransicao(anterior, memoria, t)) {
+                Graphics2D gPeca = (Graphics2D) g.create();
+                gPeca.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) peca.opacidade()));
+                desenhaAlocado(gPeca, faixa(peca.inicio(), peca.tamanho()), peca.bloco());
+                gPeca.dispose();
+            }
+        } else {
+            for (Bloco bloco : memoria.blocos()) {
+                if (bloco.estaLivre()) {
+                    desenhaBuraco(g, faixa(bloco.inicio(), bloco.tamanho()));
+                } else {
+                    desenhaAlocado(g, faixa(bloco.inicio(), bloco.tamanho()), bloco);
+                }
+            }
         }
         g.setColor(Tema.BORDA);
         g.setStroke(new BasicStroke(1f));
         g.draw(new Rectangle2D.Double(MARGEM, TOPO_DA_BARRA, getWidth() - 2 * MARGEM, alturaDaBarra()));
-        desenhaDestaques(g);
+        Graphics2D gDestaques = (Graphics2D) g.create();
+        gDestaques.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) t));
+        desenhaDestaques(gDestaques);
+        gDestaques.dispose();
         desenhaEscala(g);
         if (mostrarPonteiro) {
-            desenhaPonteiro(g);
+            double ponteiroAnterior = animando() ? anterior.ponteiroNextFit() : memoria.ponteiroNextFit();
+            desenhaPonteiro(g, ponteiroAnterior + (memoria.ponteiroNextFit() - ponteiroAnterior) * t);
         }
         g.dispose();
     }
 
-    private Rectangle2D faixa(int inicio, int tamanho) {
+    private Rectangle2D faixa(double inicio, double tamanho) {
         double x1 = xDoEndereco(inicio, memoria.tamanho(), getWidth());
         double x2 = xDoEndereco(inicio + tamanho, memoria.tamanho(), getWidth());
         return new Rectangle2D.Double(x1, TOPO_DA_BARRA, x2 - x1, alturaDaBarra());
     }
 
-    private void desenhaBloco(Graphics2D g, Bloco bloco) {
-        Rectangle2D area = faixa(bloco.inicio(), bloco.tamanho());
-        if (bloco.estaLivre()) {
-            g.setColor(Tema.BURACO);
-            g.fill(area);
-            Shape recorteAnterior = g.getClip();
-            g.clip(area);
-            g.setColor(Tema.HACHURA);
-            g.setStroke(new BasicStroke(1f));
-            for (int x = (int) area.getX() - alturaDaBarra(); x < area.getMaxX(); x += 9) {
-                g.drawLine(x, TOPO_DA_BARRA + alturaDaBarra(), x + alturaDaBarra(), TOPO_DA_BARRA);
-            }
-            g.setClip(recorteAnterior);
-            return;
+    private void desenhaBuraco(Graphics2D g, Rectangle2D area) {
+        g.setColor(Tema.BURACO);
+        g.fill(area);
+        Shape recorteAnterior = g.getClip();
+        g.clip(area);
+        g.setColor(Tema.HACHURA);
+        g.setStroke(new BasicStroke(1f));
+        for (int x = (int) area.getX() - alturaDaBarra(); x < area.getMaxX(); x += 9) {
+            g.drawLine(x, TOPO_DA_BARRA + alturaDaBarra(), x + alturaDaBarra(), TOPO_DA_BARRA);
         }
+        g.setClip(recorteAnterior);
+    }
 
+    private void desenhaAlocado(Graphics2D g, Rectangle2D area, Bloco bloco) {
         Color cor = Tema.corDoBloco(bloco.id());
         g.setColor(cor);
         g.fill(area);
@@ -290,9 +388,10 @@ public final class MapaMemoria extends JComponent {
         g.drawString(rotulo, xTexto, base + 18);
     }
 
-    private void desenhaPonteiro(Graphics2D g) {
+    // Durante a animação a marca desliza até a posição nova; o rótulo já mostra o valor novo.
+    private void desenhaPonteiro(Graphics2D g, double posicao) {
         int ponteiro = memoria.ponteiroNextFit();
-        int x = (int) Math.round(xDoEndereco(ponteiro, memoria.tamanho(), getWidth()));
+        int x = (int) Math.round(xDoEndereco(posicao, memoria.tamanho(), getWidth()));
         int ponta = TOPO_DA_BARRA - 2;
         g.setColor(Tema.PONTEIRO);
         g.fillPolygon(new Polygon(new int[] {x - 7, x + 7, x}, new int[] {ponta - 11, ponta - 11, ponta}, 3));

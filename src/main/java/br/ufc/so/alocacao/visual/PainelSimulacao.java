@@ -28,6 +28,7 @@ import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.InputMap;
 import javax.swing.JComponent;
+import javax.swing.JCheckBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -57,6 +58,8 @@ public final class PainelSimulacao extends JPanel {
 
     private SimulacaoPassoAPasso simulacao = new SimulacaoPassoAPasso(List.of());
     private boolean atualizando;
+    // Passo que o mapa está mostrando; só a ida para o passo seguinte é animada.
+    private int passoNoMapa = -1;
 
     private final JLabel rotuloArquivo = new JLabel("Nenhum roteiro carregado");
     private final JLabel rotuloPasso = new JLabel();
@@ -78,6 +81,7 @@ public final class PainelSimulacao extends JPanel {
     private final Botao botaoAvancar = new Botao("Avançar ▶", true);
     private final Botao botaoReproduzir = new Botao("▶ Reproduzir", false);
     private final JTextField campoIntervalo = new JTextField(INTERVALO_INICIAL, 4);
+    private final JCheckBox caixaAnimacoes = new JCheckBox("Animações", true);
     private final Timer temporizador = new Timer(500, evento -> passoAutomatico());
 
     public PainelSimulacao() {
@@ -109,6 +113,7 @@ public final class PainelSimulacao extends JPanel {
     public void carrega(String nome, List<String> linhas) {
         pausa();
         simulacao = new SimulacaoPassoAPasso(linhas);
+        passoNoMapa = -1;
         rotuloArquivo.setText(nome + "  ·  " + simulacao.totalPassos() + " passos");
         modeloPassos.clear();
         modeloPassos.addElement("Estado inicial");
@@ -125,6 +130,14 @@ public final class PainelSimulacao extends JPanel {
 
     boolean reproduzindo() {
         return temporizador.isRunning();
+    }
+
+    MapaMemoria mapa() {
+        return mapa;
+    }
+
+    void defineAnimacoes(boolean ligadas) {
+        caixaAnimacoes.setSelected(ligadas);
     }
 
     // ---- montagem da tela ----
@@ -310,6 +323,13 @@ public final class PainelSimulacao extends JPanel {
         JLabel segundos = new JLabel("segundos");
         segundos.setForeground(Tema.TEXTO_SUAVE);
         botoes.add(segundos);
+        botoes.add(Box.createHorizontalStrut(12));
+        caixaAnimacoes.setOpaque(false);
+        caixaAnimacoes.setFocusable(false);
+        caixaAnimacoes.setForeground(Tema.TEXTO_SUAVE);
+        caixaAnimacoes.setToolTipText("Anima a passagem de um passo para o seguinte (blocos deslizando no defrag)");
+        caixaAnimacoes.addActionListener(evento -> mostraNoMapa(false));
+        botoes.add(caixaAnimacoes);
 
         JLabel atalhos = new JLabel("Atalhos:  →  ←  Espaço  Home");
         atalhos.setToolTipText("→ avançar · ← voltar · Espaço reproduzir/pausar · Home reiniciar");
@@ -390,7 +410,9 @@ public final class PainelSimulacao extends JPanel {
         mensagemErro.setText(simulacao.passoAtualFalhou() ? simulacao.execucaoAtual().saida() : "");
 
         Memoria memoria = simulacao.memoria();
-        mapa.mostra(memoria, comando, simulacao.execucaoAtual(), simulacao.usaNextFit());
+        if (passo != passoNoMapa) {
+            mostraNoMapa(caixaAnimacoes.isSelected() && passo == passoNoMapa + 1);
+        }
         modeloBlocos.mostra(memoria);
         boolean inicializada = memoria.tamanho() > 0;
         ocupado.setText(inicializada ? memoria.ocupado() + " B" : "—");
@@ -410,6 +432,13 @@ public final class PainelSimulacao extends JPanel {
         botaoReproduzir.setEnabled(temporizador.isRunning() || simulacao.podeAvancar());
         botaoReproduzir.setText(temporizador.isRunning() ? "❚❚ Pausar" : "▶ Reproduzir");
         atualizando = false;
+    }
+
+    // Voltar, reiniciar e saltos pela lista mostram o estado na hora; a animação nunca altera o estado.
+    private void mostraNoMapa(boolean animar) {
+        mapa.mostra(simulacao.memoria(), simulacao.comandoAtual(), simulacao.execucaoAtual(), simulacao.usaNextFit(),
+                animar ? simulacao.memoriaAntesDoPasso() : null);
+        passoNoMapa = simulacao.passoAtual();
     }
 
     // Os atalhos valem na janela inteira. Lista, tabela, rolagens e divisores têm ações próprias para setas,

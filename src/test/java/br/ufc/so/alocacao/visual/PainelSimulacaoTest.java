@@ -79,6 +79,56 @@ class PainelSimulacaoTest {
         }
     }
 
+    @Test
+    void soAIdaParaOPassoSeguinteEhAnimada() throws Exception {
+        naInterface(() -> {
+            PainelSimulacao painel = new PainelSimulacao();
+            painel.carrega("teste.cmd", ROTEIRO);
+            assertFalse(painel.mapa().animando());
+
+            tecla(painel, "avancar");
+            assertFalse(painel.mapa().animando());
+            tecla(painel, "avancar");
+            assertTrue(painel.mapa().animando());
+
+            tecla(painel, "voltar");
+            assertFalse(painel.mapa().animando());
+            tecla(painel, "reiniciar");
+            assertFalse(painel.mapa().animando());
+        });
+    }
+
+    // A animação é só desenho: Voltar logo depois de avançar devolve exatamente o estado anterior.
+    @Test
+    void voltarDuranteAAnimacaoRestauraOEstadoExato() throws Exception {
+        naInterface(() -> {
+            PainelSimulacao painel = new PainelSimulacao();
+            painel.carrega("teste.cmd", ROTEIRO);
+            painel.simulacao().vaiPara(2);
+            String mapaNoPasso2 = painel.simulacao().memoria().mostraMapa();
+
+            tecla(painel, "avancar");
+            tecla(painel, "voltar");
+
+            assertEquals(mapaNoPasso2, painel.simulacao().memoria().mostraMapa());
+            assertEquals(8, painel.simulacao().memoria().ponteiroNextFit());
+        });
+    }
+
+    @Test
+    void animacoesPodemSerDesligadas() throws Exception {
+        naInterface(() -> {
+            PainelSimulacao painel = new PainelSimulacao();
+            painel.carrega("teste.cmd", ROTEIRO);
+            tecla(painel, "avancar");
+
+            painel.defineAnimacoes(false);
+            tecla(painel, "avancar");
+
+            assertFalse(painel.mapa().animando());
+        });
+    }
+
     // A linha 0 da lista é o estado inicial; a linha i, o estado depois do passo i.
     @Test
     void clicarEmUmPassoDaListaLevaAteEle() throws Exception {
