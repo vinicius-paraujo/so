@@ -11,15 +11,13 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| A-14 | Revisão aprofundada do código | A-12, A-13 | — | Código revisado linha a linha pela equipe; verificação da ADR-0004 sem resultados. |
 | A-15 | Roteiro da apresentação | A-14 | — | Falas divididas; cada decisão explicável sem consultar `docs/`. |
 
 ## A fazer
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| A-12 | README | A-10 | — | Qualquer pessoa compila, executa a CLI, carrega um roteiro e abre a simulação visual seguindo só o README. |
-| A-13 | Documento de decisões de implementação | A-10 | — | Estruturas de dados (incluindo o bloco), classes/módulos e padrões descritos, sem referências a `docs/`. |
+| A-14 | Revisão aprofundada do código | A-12, A-13 | — | Código revisado linha a linha pela equipe; verificação da ADR-0004 sem resultados. |
 
 ## Em andamento
 
@@ -50,3 +48,5 @@ ADRs de que ele depende estão aceitas.
 | A-16 | Transições animadas (opcional, C8) | A-10 | Tiago | Blocos deslizam no `defrag` e mudam de estado com transição curta; opção para desligar; Voltar e Reiniciar continuam exatos. |
 | A-17 | Modo comparação dos algoritmos (opcional, C9) | A-10 | Tiago | O mesmo roteiro exibido com First, Best, Worst e Next Fit lado a lado, passo a passo. |
 | A-18 | Arrastar roteiro para a janela (opcional, C10) | A-10 | Tiago | Soltar um arquivo `.cmd` na janela carrega o roteiro como o seletor de arquivo. |
+| A-12 | README | A-10 | Tiago | Qualquer pessoa compila, executa a CLI, carrega um roteiro e abre a simulação visual seguindo só o README. |
+| A-13 | Documento de decisões de implementação | A-10 | Tiago | Estruturas de dados (incluindo o bloco), classes/módulos e padrões descritos, sem referências a `docs/`. |

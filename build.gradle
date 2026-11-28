@@ -54,6 +54,9 @@ distributions {
             from(scriptsVisual) {
                 into 'bin'
             }
+            from('roteiros') {
+                into 'roteiros'
+            }
         }
     }
 }
