@@ -87,7 +87,7 @@ public class InterpretadorComandos {
         }
     }
 
-    // Comandos bem-sucedidos não imprimem nada, como no exemplo de sessão do enunciado.
+    // Comandos bem-sucedidos não imprimem nada; só show, stats, defrag e erros têm saída.
     private static Execucao deRelato(Relato relato) {
         return new Execucao(relato.sucesso() ? "" : relato.mensagemErro(), relato);
     }

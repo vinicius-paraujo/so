@@ -54,7 +54,7 @@ memória e não abrem janelas.
 misture ao prompt. O programa mostra `> ` e espera um comando por linha. Para sair, encerre a entrada:
 **Ctrl+D** no Linux e no macOS, **Ctrl+Z** seguido de Enter no Windows.
 
-Exemplo (a sessão do enunciado):
+Exemplo:
 
 ```
 > init 64
@@ -191,9 +191,9 @@ Roteiros incluídos em `roteiros/`:
 
 | Arquivo | Conteúdo |
 |---|---|
-| `sessao-exemplo.cmd` | A sessão interativa do enunciado. |
-| `exemplo-nextfit.cmd` | A tabela do Next Fit do enunciado (o roteiro de exemplo da simulação visual). |
-| `defrag-init.cmd`, `defrag-end.cmd`, `defrag-opt.cmd` | A tabela de `defrag` do enunciado, uma opção por arquivo. |
+| `sessao-exemplo.cmd` | Alocações com First Fit, uma liberação e um Best Fit, terminando em `show`. |
+| `exemplo-nextfit.cmd` | Next Fit em 32 bytes, com a busca dando a volta no fim da memória (roteiro inicial da simulação visual). |
+| `defrag-init.cmd`, `defrag-end.cmd`, `defrag-opt.cmd` | As três opções de `defrag` sobre a mesma memória, uma por arquivo. |
 | `comparativo.cmd` | O mesmo cenário com os quatro algoritmos; o último bloco cai em um lugar diferente em cada um. |
 
 Cada roteiro começa com comentários que dizem o resultado esperado.
