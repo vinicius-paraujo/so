@@ -15,7 +15,8 @@ public final class Algoritmos {
             case "fifo" -> new FIFO();
             case "lru" -> new LRU();
             case "opt" -> new Otimo(referencias);
-            case "clock", "nru", "lfu", "mfu" ->
+            case "clock" -> new Clock();
+            case "nru", "lfu", "mfu" ->
                     throw new UnsupportedOperationException("Algoritmo ainda não implementado: " + nome);
             default -> throw new IllegalArgumentException("Algoritmo desconhecido: " + nome);
         };
