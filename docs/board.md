@@ -27,7 +27,6 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| P-02 | Traços e testes dos oráculos | P-01 | — | Três `.trace` do enunciado criados; casos de `architecture.md` §4.1 e §4.2 escritos como testes e falhando. |
 | P-03 | Leitura de argumentos e do `.trace` | P-01 | — | Formatos `7`, `0R`, `1W`, comentários e linhas vazias; erros de argumento e de linha tratados. |
 
 ## Em andamento
@@ -46,3 +45,4 @@ ADRs de que ele depende estão aceitas.
 |---|---|---|---|---|
 | P-00 | Documentação inicial (board, arquitetura, ADRs) | — | Marcos | Documentos em `docs/`. |
 | P-01 | Estrutura do projeto, construção e testes | ADR-0002 | Marcos | Um comando compila; um comando executa a suíte (vazia); código em `src/main/java`, testes em `src/test/java`, `traces/` e `docs/` à parte. |
+| P-02 | Traços e testes dos oráculos | P-01 | Tiago | Três `.trace` do enunciado criados; casos de `architecture.md` §4.1 e §4.2 escritos como testes e falhando. |
