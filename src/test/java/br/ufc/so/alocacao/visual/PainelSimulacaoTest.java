@@ -8,14 +8,20 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.event.KeyEvent;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JList;
+import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.TransferHandler.TransferSupport;
 import javax.swing.text.JTextComponent;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 // A tela é montada sem janela (modo headless); os atalhos são disparados pelas mesmas ações do teclado.
 class PainelSimulacaoTest {
@@ -126,6 +132,36 @@ class PainelSimulacaoTest {
             tecla(painel, "avancar");
 
             assertFalse(painel.mapa().animando());
+        });
+    }
+
+    @Test
+    void soltarUmArquivoNaJanelaCarregaORoteiro(@TempDir Path pasta) throws Exception {
+        Path roteiro = pasta.resolve("solto.cmd");
+        Files.writeString(roteiro, "# arrastado\ninit 16\nalloc 4 first\nshow\n");
+        naInterface(() -> {
+            PainelSimulacao painel = new PainelSimulacao();
+            painel.carrega("teste.cmd", ROTEIRO);
+            tecla(painel, "avancar");
+
+            boolean aceito = painel.getTransferHandler().importData(
+                    new TransferSupport(painel, ReceptorDeRoteiroTest.listaDeArquivos(roteiro)));
+
+            assertTrue(aceito);
+            assertEquals(List.of("init 16", "alloc 4 first"), painel.simulacao().comandos());
+            assertEquals(0, painel.simulacao().passoAtual());
+        });
+    }
+
+    // Lista e tabela têm receptores próprios, que recusariam o arquivo; o campo do intervalo mantém o seu.
+    @Test
+    void listaETabelaTambemRecebemORoteiro() throws Exception {
+        naInterface(() -> {
+            PainelSimulacao painel = new PainelSimulacao();
+
+            assertTrue(encontra(painel, JList.class).getTransferHandler() instanceof ReceptorDeRoteiro);
+            assertTrue(encontra(painel, JTable.class).getTransferHandler() instanceof ReceptorDeRoteiro);
+            assertFalse(encontra(painel, JTextField.class).getTransferHandler() instanceof ReceptorDeRoteiro);
         });
     }
 

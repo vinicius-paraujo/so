@@ -61,7 +61,7 @@ public final class PainelSimulacao extends JPanel {
     // Passo que o mapa está mostrando; só a ida para o passo seguinte é animada.
     private int passoNoMapa = -1;
 
-    private final JLabel rotuloArquivo = new JLabel("Nenhum roteiro carregado");
+    private final JLabel rotuloArquivo = new JLabel("Nenhum roteiro carregado: abra um ou arraste um arquivo .cmd para a janela");
     private final JLabel rotuloPasso = new JLabel();
     private final JLabel rotuloComando = new JLabel();
     private final JTextArea explicacao = new JTextArea();
@@ -98,6 +98,7 @@ public final class PainelSimulacao extends JPanel {
         add(barraDeControles(), BorderLayout.SOUTH);
 
         configuraAtalhos();
+        configuraSoltura();
         atualiza();
     }
 
@@ -158,6 +159,7 @@ public final class PainelSimulacao extends JPanel {
         textos.add(rotuloArquivo);
 
         Botao abrir = new Botao("Abrir roteiro…", true);
+        abrir.setToolTipText("Escolhe um arquivo de roteiro; também dá para arrastar o arquivo para a janela");
         abrir.addActionListener(evento -> escolheRoteiro());
         JPanel direita = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 4));
         direita.setOpaque(false);
@@ -342,6 +344,26 @@ public final class PainelSimulacao extends JPanel {
     }
 
     // ---- comportamento ----
+
+    // Soltar um arquivo em qualquer ponto da janela o carrega. Lista, tabela e texto da explicação têm
+    // receptores próprios que recusariam o arquivo, então recebem o mesmo; o campo do intervalo fica com o seu.
+    private void configuraSoltura() {
+        ReceptorDeRoteiro receptor = new ReceptorDeRoteiro(this::carrega);
+        setTransferHandler(receptor);
+        trocaReceptores(this, receptor);
+    }
+
+    private void trocaReceptores(Container conteiner, ReceptorDeRoteiro receptor) {
+        for (Component filho : conteiner.getComponents()) {
+            if (filho instanceof JComponent componente && componente.getTransferHandler() != null
+                    && componente != campoIntervalo) {
+                componente.setTransferHandler(receptor);
+            }
+            if (filho instanceof Container filhoConteiner) {
+                trocaReceptores(filhoConteiner, receptor);
+            }
+        }
+    }
 
     private void escolheRoteiro() {
         Path pastaDosRoteiros = Path.of("roteiros");
