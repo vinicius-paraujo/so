@@ -9,10 +9,15 @@ import java.util.Locale;
 // Transforma uma linha de comando em uma chamada ao núcleo. Usado pela CLI e pela simulação visual,
 // para que as duas executem os roteiros exatamente da mesma forma.
 public class InterpretadorComandos {
-    private final Memoria memoria = new Memoria();
+    private Memoria memoria = new Memoria();
 
     public Memoria memoria() {
         return memoria;
+    }
+
+    // Volta a um estado guardado antes (Voltar e Reiniciar da simulação visual).
+    public void restaura(Memoria estado) {
+        memoria = estado;
     }
 
     // Linhas em branco e comentários iniciados por '#' não são comandos.

@@ -91,6 +91,8 @@ atalhos de teclado, dicas ao passar o mouse, legenda nem explicação do passo.
 | H10 | Linha "Blocos ativos" sem nenhum bloco alocado. | `Blocos ativos: nenhum`. |
 | H11 | Saída de `init`, `alloc`, `freeid` e `freeaddr` bem-sucedidos. | Nenhuma, como na sessão de exemplo do enunciado; só erros são impressos. |
 | H12 | Como a CLI recebe um roteiro. | Caminho do arquivo como único argumento (`./gradlew run --args="roteiro.cmd"`); cada comando executado é ecoado com `> ` antes da sua saída. Sem argumento, sessão interativa até o fim da entrada (Ctrl+D). |
+| H13 | Quando mostrar a marca do ponteiro na simulação visual ("no Next Fit"). | Sempre que o roteiro tiver algum `alloc ... next`; roteiros sem Next Fit não mostram a marca. |
+| H14 | Como a simulação visual recebe o roteiro. | Seletor de arquivo ("Abrir roteiro…"); opcionalmente o caminho como argumento (`./gradlew runVisual --args="roteiro.cmd"`). Sem argumento, abre `roteiros/exemplo-nextfit.cmd` se existir. |
 
 ## 2. Visão geral (ADR-0007)
 
