@@ -32,10 +32,6 @@ import javax.swing.ToolTipManager;
 @SuppressWarnings("serial")
 public final class MapaMemoria extends JComponent {
     static final int MARGEM = 20;
-    static final int TOPO_DA_BARRA = 36;
-    private static final int ALTURA_MINIMA_DA_BARRA = 70;
-    private static final int ALTURA_MAXIMA_DA_BARRA = 170;
-    private static final int ESPACO_DA_ESCALA = 34;
     private static final int ESPACO_MINIMO_DA_ESCALA = 56;
     static final long DURACAO_DA_ANIMACAO_MS = 450;
 
@@ -49,7 +45,24 @@ public final class MapaMemoria extends JComponent {
     private long inicioDaAnimacao;
     private final Timer quadros = new Timer(15, evento -> proximoQuadro());
 
+    // Espaço acima da barra (marca do ponteiro), limites da altura da barra e espaço da escala embaixo.
+    private final boolean compacto;
+    private final int topo;
+    private final int alturaMinima;
+    private final int alturaMaxima;
+    private final int espacoDaEscala;
+
     public MapaMemoria() {
+        this(false);
+    }
+
+    // A versão compacta é usada no modo comparação, com quatro mapas empilhados.
+    public MapaMemoria(boolean compacto) {
+        this.compacto = compacto;
+        topo = compacto ? 20 : 36;
+        alturaMinima = compacto ? 30 : 70;
+        alturaMaxima = compacto ? 90 : 170;
+        espacoDaEscala = compacto ? 20 : 34;
         setOpaque(true);
         setBackground(Tema.SUPERFICIE);
         ToolTipManager.sharedInstance().registerComponent(this);
@@ -133,13 +146,22 @@ public final class MapaMemoria extends JComponent {
 
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(640, TOPO_DA_BARRA + 100 + ESPACO_DA_ESCALA);
+        return new Dimension(640, topo + (alturaMinima + alturaMaxima) / 2 + espacoDaEscala);
     }
 
     // A barra cresce com a altura disponível, dentro de limites que mantêm a leitura confortável.
     private int alturaDaBarra() {
-        int disponivel = getHeight() - TOPO_DA_BARRA - ESPACO_DA_ESCALA;
-        return Math.max(ALTURA_MINIMA_DA_BARRA, Math.min(ALTURA_MAXIMA_DA_BARRA, disponivel));
+        if (!mostraEscala()) {
+            return Math.max(16, getHeight() - topo - 2);
+        }
+        int disponivel = getHeight() - topo - espacoDaEscala;
+        return Math.max(alturaMinima, Math.min(alturaMaxima, disponivel));
+    }
+
+    // Na versão compacta, sem altura para barra e escala, a escala sai e a barra fica com o espaço;
+    // os endereços continuam nas dicas do mouse.
+    private boolean mostraEscala() {
+        return !compacto || getHeight() - topo - espacoDaEscala >= alturaMinima;
     }
 
     // Posição horizontal do endereço; o fim da memória coincide com a borda direita da barra.
@@ -191,7 +213,7 @@ public final class MapaMemoria extends JComponent {
 
     @Override
     public String getToolTipText(MouseEvent evento) {
-        if (evento.getY() < TOPO_DA_BARRA || evento.getY() > TOPO_DA_BARRA + alturaDaBarra()) {
+        if (evento.getY() < topo || evento.getY() > topo + alturaDaBarra()) {
             return null;
         }
         Bloco bloco = blocoNaPosicao(memoria, evento.getX(), getWidth());
@@ -211,7 +233,7 @@ public final class MapaMemoria extends JComponent {
             g.setFont(Tema.fonte(14f, false));
             String aviso = "Memória ainda não inicializada: avance até o init.";
             FontMetrics metricas = g.getFontMetrics();
-            g.drawString(aviso, (getWidth() - metricas.stringWidth(aviso)) / 2, TOPO_DA_BARRA + alturaDaBarra() / 2);
+            g.drawString(aviso, (getWidth() - metricas.stringWidth(aviso)) / 2, topo + alturaDaBarra() / 2);
             g.dispose();
             return;
         }
@@ -237,12 +259,14 @@ public final class MapaMemoria extends JComponent {
         }
         g.setColor(Tema.BORDA);
         g.setStroke(new BasicStroke(1f));
-        g.draw(new Rectangle2D.Double(MARGEM, TOPO_DA_BARRA, getWidth() - 2 * MARGEM, alturaDaBarra()));
+        g.draw(new Rectangle2D.Double(MARGEM, topo, getWidth() - 2 * MARGEM, alturaDaBarra()));
         Graphics2D gDestaques = (Graphics2D) g.create();
         gDestaques.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) t));
         desenhaDestaques(gDestaques);
         gDestaques.dispose();
-        desenhaEscala(g);
+        if (mostraEscala()) {
+            desenhaEscala(g);
+        }
         if (mostrarPonteiro) {
             double ponteiroAnterior = animando() ? anterior.ponteiroNextFit() : memoria.ponteiroNextFit();
             desenhaPonteiro(g, ponteiroAnterior + (memoria.ponteiroNextFit() - ponteiroAnterior) * t);
@@ -253,7 +277,7 @@ public final class MapaMemoria extends JComponent {
     private Rectangle2D faixa(double inicio, double tamanho) {
         double x1 = xDoEndereco(inicio, memoria.tamanho(), getWidth());
         double x2 = xDoEndereco(inicio + tamanho, memoria.tamanho(), getWidth());
-        return new Rectangle2D.Double(x1, TOPO_DA_BARRA, x2 - x1, alturaDaBarra());
+        return new Rectangle2D.Double(x1, topo, x2 - x1, alturaDaBarra());
     }
 
     private void desenhaBuraco(Graphics2D g, Rectangle2D area) {
@@ -264,7 +288,7 @@ public final class MapaMemoria extends JComponent {
         g.setColor(Tema.HACHURA);
         g.setStroke(new BasicStroke(1f));
         for (int x = (int) area.getX() - alturaDaBarra(); x < area.getMaxX(); x += 9) {
-            g.drawLine(x, TOPO_DA_BARRA + alturaDaBarra(), x + alturaDaBarra(), TOPO_DA_BARRA);
+            g.drawLine(x, topo + alturaDaBarra(), x + alturaDaBarra(), topo);
         }
         g.setClip(recorteAnterior);
     }
@@ -286,9 +310,9 @@ public final class MapaMemoria extends JComponent {
             return;
         }
         double centro = area.getCenterX();
-        int linhaBase = TOPO_DA_BARRA + alturaDaBarra() / 2;
+        int linhaBase = topo + alturaDaBarra() / 2;
         g.setFont(Tema.fonte(11.5f, false));
-        boolean cabePosicao = g.getFontMetrics().stringWidth(posicao) + 8 <= area.getWidth();
+        boolean cabePosicao = g.getFontMetrics().stringWidth(posicao) + 8 <= area.getWidth() && alturaDaBarra() >= 50;
         g.setFont(Tema.fonte(14f, true));
         g.drawString(nome, (float) (centro - metricasNome.stringWidth(nome) / 2.0), cabePosicao ? linhaBase - 2 : linhaBase + 5);
         if (cabePosicao) {
@@ -362,8 +386,8 @@ public final class MapaMemoria extends JComponent {
         int tamanho = memoria.tamanho();
         int larguraUtil = getWidth() - 2 * MARGEM;
         int passo = passoDaEscala(tamanho, larguraUtil);
-        int base = TOPO_DA_BARRA + alturaDaBarra() + 4;
-        g.setFont(Tema.fonte(11f, false));
+        int base = topo + alturaDaBarra() + (compacto ? 2 : 4);
+        g.setFont(Tema.fonte(compacto ? 10f : 11f, false));
         FontMetrics metricas = g.getFontMetrics();
         g.setStroke(new BasicStroke(1f));
         double xDoFim = xDoEndereco(tamanho, tamanho, getWidth());
@@ -380,26 +404,32 @@ public final class MapaMemoria extends JComponent {
 
     private void marcaDaEscala(Graphics2D g, FontMetrics metricas, double x, int base, int endereco) {
         g.setColor(Tema.TEXTO_SUAVE);
-        g.drawLine((int) Math.round(x), base, (int) Math.round(x), base + 5);
+        g.drawLine((int) Math.round(x), base, (int) Math.round(x), base + (compacto ? 3 : 5));
         String rotulo = String.valueOf(endereco);
         int largura = metricas.stringWidth(rotulo);
         int xTexto = (int) Math.round(x - largura / 2.0);
         xTexto = Math.max(2, Math.min(getWidth() - largura - 2, xTexto));
-        g.drawString(rotulo, xTexto, base + 18);
+        g.drawString(rotulo, xTexto, base + (compacto ? 14 : 18));
     }
 
     // Durante a animação a marca desliza até a posição nova; o rótulo já mostra o valor novo.
     private void desenhaPonteiro(Graphics2D g, double posicao) {
         int ponteiro = memoria.ponteiroNextFit();
         int x = (int) Math.round(xDoEndereco(posicao, memoria.tamanho(), getWidth()));
-        int ponta = TOPO_DA_BARRA - 2;
+        int ponta = topo - 2;
         g.setColor(Tema.PONTEIRO);
         g.fillPolygon(new Polygon(new int[] {x - 7, x + 7, x}, new int[] {ponta - 11, ponta - 11, ponta}, 3));
         g.setStroke(new BasicStroke(2f));
-        g.drawLine(x, TOPO_DA_BARRA, x, TOPO_DA_BARRA + alturaDaBarra());
+        g.drawLine(x, topo, x, topo + alturaDaBarra());
         g.setFont(Tema.fonte(11.5f, true));
         String rotulo = "ponteiro Next Fit @" + ponteiro;
         int largura = g.getFontMetrics().stringWidth(rotulo);
+        if (compacto) {
+            // Sem espaço acima do triângulo: o rótulo fica ao lado dele, do lado em que couber.
+            int xTexto = x + 10 + largura <= getWidth() ? x + 10 : x - 10 - largura;
+            g.drawString(rotulo, xTexto, ponta - 1);
+            return;
+        }
         int xTexto = Math.max(2, Math.min(getWidth() - largura - 2, x - largura / 2));
         g.drawString(rotulo, xTexto, ponta - 15);
     }

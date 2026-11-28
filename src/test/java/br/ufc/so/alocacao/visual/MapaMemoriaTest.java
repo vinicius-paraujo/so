@@ -170,4 +170,21 @@ class MapaMemoriaTest {
             g.dispose();
         }
     }
+
+    // O mapa compacto do modo comparação desenha com pouca altura (sem escala) e com bastante altura.
+    @ParameterizedTest
+    @ValueSource(ints = {30, 60, 140})
+    void mapaCompactoDesenhaEmQualquerAltura(int altura) {
+        SimulacaoPassoAPasso simulacao = new SimulacaoPassoAPasso(List.of("init 32", "alloc 8 next", "alloc 4 next"));
+        simulacao.vaiPara(3);
+        MapaMemoria mapa = new MapaMemoria(true);
+        mapa.setSize(680, altura);
+        mapa.mostra(simulacao.memoria(), simulacao.comandoAtual(), simulacao.execucaoAtual(), true);
+        BufferedImage imagem = new BufferedImage(680, altura, BufferedImage.TYPE_INT_RGB);
+
+        Graphics2D g = imagem.createGraphics();
+        assertDoesNotThrow(() -> mapa.paint(g));
+        g.dispose();
+        assertEquals(2, MapaMemoria.blocoNaPosicao(simulacao.memoria(), 200, 680).id());
+    }
 }

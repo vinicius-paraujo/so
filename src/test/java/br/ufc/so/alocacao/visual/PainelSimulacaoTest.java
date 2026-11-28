@@ -165,6 +165,45 @@ class PainelSimulacaoTest {
         });
     }
 
+    @Test
+    void modoComparacaoAcompanhaOPassoDoRoteiro() throws Exception {
+        naInterface(() -> {
+            PainelSimulacao painel = new PainelSimulacao();
+            painel.carrega("teste.cmd", ROTEIRO);
+            tecla(painel, "avancar");
+
+            painel.defineComparacao(true);
+            assertEquals(1, painel.comparacao().colunas().get(3).simulacao().passoAtual());
+
+            tecla(painel, "avancar");
+            tecla(painel, "avancar");
+            for (SimulacaoComparativa.Coluna coluna : painel.comparacao().colunas()) {
+                assertEquals(3, coluna.simulacao().passoAtual());
+            }
+            assertTrue(painel.painelComparacao().mapas().get(0).animando());
+
+            tecla(painel, "reiniciar");
+            assertEquals(0, painel.comparacao().colunas().get(2).simulacao().passoAtual());
+
+            painel.defineComparacao(false);
+            assertEquals(null, painel.comparacao());
+        });
+    }
+
+    @Test
+    void carregarOutroRoteiroNoModoComparacaoRefazAsColunas() throws Exception {
+        naInterface(() -> {
+            PainelSimulacao painel = new PainelSimulacao();
+            painel.carrega("teste.cmd", ROTEIRO);
+            painel.defineComparacao(true);
+
+            painel.carrega("outro.cmd", List.of("init 8", "alloc 2 first"));
+
+            assertEquals(2, painel.comparacao().colunas().get(1).simulacao().totalPassos());
+            assertEquals(0, painel.comparacao().colunas().get(1).simulacao().passoAtual());
+        });
+    }
+
     // A linha 0 da lista é o estado inicial; a linha i, o estado depois do passo i.
     @Test
     void clicarEmUmPassoDaListaLevaAteEle() throws Exception {

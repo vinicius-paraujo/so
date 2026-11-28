@@ -3,6 +3,7 @@ package br.ufc.so.alocacao.visual;
 import br.ufc.so.alocacao.nucleo.Bloco;
 import br.ufc.so.alocacao.nucleo.Memoria;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
@@ -82,6 +83,16 @@ public final class PainelSimulacao extends JPanel {
     private final Botao botaoReproduzir = new Botao("▶ Reproduzir", false);
     private final JTextField campoIntervalo = new JTextField(INTERVALO_INICIAL, 4);
     private final JCheckBox caixaAnimacoes = new JCheckBox("Animações", true);
+
+    // Modo comparação: o roteiro carregado também é executado com cada um dos quatro algoritmos.
+    private final JCheckBox caixaComparar = new JCheckBox("Comparar os 4 algoritmos", false);
+    private final PainelComparacao painelComparacao = new PainelComparacao();
+    private final CardLayout cartoesDoMapa = new CardLayout();
+    private final JPanel areaDoMapa = new JPanel(cartoesDoMapa);
+    private final JLabel tituloDoMapa = titulo("Mapa da memória");
+    private final JPanel estatisticas = new JPanel(new GridLayout(1, 5, 12, 0));
+    private List<String> linhasDoRoteiro = List.of();
+    private SimulacaoComparativa comparacao;
     private final Timer temporizador = new Timer(500, evento -> passoAutomatico());
 
     public PainelSimulacao() {
@@ -114,6 +125,8 @@ public final class PainelSimulacao extends JPanel {
     public void carrega(String nome, List<String> linhas) {
         pausa();
         simulacao = new SimulacaoPassoAPasso(linhas);
+        linhasDoRoteiro = List.copyOf(linhas);
+        comparacao = caixaComparar.isSelected() ? new SimulacaoComparativa(linhasDoRoteiro) : null;
         passoNoMapa = -1;
         rotuloArquivo.setText(nome + "  ·  " + simulacao.totalPassos() + " passos");
         modeloPassos.clear();
@@ -141,6 +154,18 @@ public final class PainelSimulacao extends JPanel {
         caixaAnimacoes.setSelected(ligadas);
     }
 
+    void defineComparacao(boolean ligada) {
+        caixaComparar.setSelected(ligada);
+    }
+
+    SimulacaoComparativa comparacao() {
+        return comparacao;
+    }
+
+    PainelComparacao painelComparacao() {
+        return painelComparacao;
+    }
+
     // ---- montagem da tela ----
 
     private JComponent barraSuperior() {
@@ -158,11 +183,21 @@ public final class PainelSimulacao extends JPanel {
         textos.add(titulo);
         textos.add(rotuloArquivo);
 
+        caixaComparar.setOpaque(false);
+        caixaComparar.setFocusable(false);
+        caixaComparar.setForeground(Color.WHITE);
+        caixaComparar.setFont(Tema.fonte(13.5f, true));
+        caixaComparar.setToolTipText("Executa o roteiro com First, Best, Worst e Next Fit lado a lado, "
+                + "trocando o algoritmo de cada alloc");
+        caixaComparar.addItemListener(evento -> alternaComparacao());
+
         Botao abrir = new Botao("Abrir roteiro…", true);
         abrir.setToolTipText("Escolhe um arquivo de roteiro; também dá para arrastar o arquivo para a janela");
         abrir.addActionListener(evento -> escolheRoteiro());
         JPanel direita = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 4));
         direita.setOpaque(false);
+        direita.add(caixaComparar);
+        direita.add(Box.createHorizontalStrut(18));
         direita.add(abrir);
 
         barra.add(textos, BorderLayout.CENTER);
@@ -240,13 +275,15 @@ public final class PainelSimulacao extends JPanel {
         passo.add(explicacao, BorderLayout.CENTER);
         passo.add(mensagemErro, BorderLayout.SOUTH);
 
+        areaDoMapa.setOpaque(false);
+        areaDoMapa.add(mapa, "um");
+        areaDoMapa.add(painelComparacao, "comparacao");
         JPanel mapaComLegenda = new JPanel(new BorderLayout(0, 8));
         mapaComLegenda.setOpaque(false);
-        mapaComLegenda.add(titulo("Mapa da memória"), BorderLayout.NORTH);
-        mapaComLegenda.add(mapa, BorderLayout.CENTER);
+        mapaComLegenda.add(tituloDoMapa, BorderLayout.NORTH);
+        mapaComLegenda.add(areaDoMapa, BorderLayout.CENTER);
         mapaComLegenda.add(legenda(), BorderLayout.SOUTH);
 
-        JPanel estatisticas = new JPanel(new GridLayout(1, 5, 12, 0));
         estatisticas.setOpaque(false);
         estatisticas.add(cartaoDeEstatistica("Ocupado", ocupado));
         estatisticas.add(cartaoDeEstatistica("Livre", livre));
@@ -424,11 +461,15 @@ public final class PainelSimulacao extends JPanel {
                     + "freeaddr, defrag).");
         } else if (comando == null) {
             explicacao.setText("Memória ainda vazia. Use Avançar (→) ou Reproduzir para executar o roteiro.");
+        } else if (comparacao != null && comando.toLowerCase(Locale.ROOT).startsWith("alloc")) {
+            explicacao.setText("Cada mapa executa este alloc com um algoritmo diferente, no lugar do escrito no "
+                    + "roteiro: compare onde cada um colocou o bloco.");
         } else {
             explicacao.setText(DescricaoPasso.descreve(comando, simulacao.execucaoAtual(),
                     simulacao.memoriaAntesDoPasso(), simulacao.memoria()));
         }
-        mensagemErro.setVisible(simulacao.passoAtualFalhou());
+        // No modo comparação, cada algoritmo mostra a própria falha no título do seu mapa.
+        mensagemErro.setVisible(comparacao == null && simulacao.passoAtualFalhou());
         mensagemErro.setText(simulacao.passoAtualFalhou() ? simulacao.execucaoAtual().saida() : "");
 
         Memoria memoria = simulacao.memoria();
@@ -460,7 +501,23 @@ public final class PainelSimulacao extends JPanel {
     private void mostraNoMapa(boolean animar) {
         mapa.mostra(simulacao.memoria(), simulacao.comandoAtual(), simulacao.execucaoAtual(), simulacao.usaNextFit(),
                 animar ? simulacao.memoriaAntesDoPasso() : null);
+        if (comparacao != null) {
+            comparacao.vaiPara(simulacao.passoAtual());
+            painelComparacao.mostra(comparacao, animar);
+        }
         passoNoMapa = simulacao.passoAtual();
+    }
+
+    // As estatísticas do roteiro original dão lugar ao resumo de cada algoritmo, ao lado de cada mapa.
+    private void alternaComparacao() {
+        boolean comparando = caixaComparar.isSelected();
+        comparacao = comparando ? new SimulacaoComparativa(linhasDoRoteiro) : null;
+        cartoesDoMapa.show(areaDoMapa, comparando ? "comparacao" : "um");
+        tituloDoMapa.setText(comparando ? "Mapa da memória com cada algoritmo" : "Mapa da memória");
+        estatisticas.setVisible(!comparando);
+        mostraNoMapa(false);
+        atualiza();
+        revalidate();
     }
 
     // Os atalhos valem na janela inteira. Lista, tabela, rolagens e divisores têm ações próprias para setas,

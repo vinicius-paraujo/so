@@ -28,7 +28,7 @@ public final class PrincipalVisual {
             JFrame janela = new JFrame("Simulador de Alocação de Memória");
             janela.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
             janela.setContentPane(painel);
-            janela.setMinimumSize(new Dimension(1000, 640));
+            janela.setMinimumSize(new Dimension(1000, 700));
             janela.setSize(1280, 780);
             janela.setLocationRelativeTo(null);
             janela.setVisible(true);
