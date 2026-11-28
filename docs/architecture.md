@@ -70,7 +70,7 @@
 | H04 | Mensagens e código de saída para argumentos ausentes ou inválidos. | **Implementada (P-03), a confirmar pela equipe:** `Erro: <motivo>` seguido da linha de uso em `stderr`, nada em `stdout`, código de saída 2. Opções podem vir em qualquer ordem; opção desconhecida, repetida ou sem valor é erro. |
 | H05 | Maiúsculas no `--algo` (`LRU`) e na letra do acesso (`r`/`w`). | **Implementada (P-03), a confirmar pela equipe:** aceitas sem distinção de maiúsculas. |
 | H06 | Nome exibido em `Algoritmo:` (o exemplo mostra `LRU`). | Nome em maiúsculas; Ótimo como `OTIMO` ou `OPT`. **Precisa de decisão.** |
-| H07 | Momento da zeragem do R no NRU em relação à referência atual. | Após processar a 4ª, 8ª... referência (inclusive a página recém-carregada). É a interpretação que reproduz os valores de referência. |
+| H07 | Momento da zeragem do R no NRU em relação à referência atual. | **Implementada (P-07):** após processar a 4ª, 8ª... referência, inclusive a página recém-carregada. É a interpretação que reproduz os valores de referência (todos os oráculos do NRU passam). |
 
 ## 2. Visão geral (ADR-0006)
 
@@ -108,7 +108,8 @@ Para cada referência i:
 2. Senão: falta. Menor frame livre ou `EscolheVitima`; em evicção, conta evicção e, se `BitM = 1`,
    escrita. Carrega a página: `CargaEm = UltimoAcesso = i`, `ContadorAcessos = 1`, `BitR = 1`,
    `BitM = escrita`.
-3. Se NRU e `i` múltiplo de 4: zera `BitR` de todos os frames.
+3. Chama o gancho `aposReferencia` da estratégia (padrão: nada). O NRU o usa para zerar o `BitR` de
+   todos os frames quando `i` é múltiplo de 4; assim a regra fica na classe do NRU, e não no laço.
 4. Registra o `PASSO`.
 
 ### 3.3 Escolha de vítima

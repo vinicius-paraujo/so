@@ -7,8 +7,12 @@ public final class FramesDeTeste {
     }
 
     public static Frame carregado(int pagina, int cargaEm) {
+        return carregado(pagina, cargaEm, false);
+    }
+
+    public static Frame carregado(int pagina, int cargaEm, boolean escrita) {
         Frame frame = new Frame();
-        frame.carrega(pagina, cargaEm, false);
+        frame.carrega(pagina, cargaEm, escrita);
         return frame;
     }
 }

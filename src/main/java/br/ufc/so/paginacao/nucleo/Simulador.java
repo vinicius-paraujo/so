@@ -58,6 +58,7 @@ public final class Simulador {
                 }
                 frames[indice].carrega(referencia.pagina(), instante, referencia.escrita());
             }
+            algoritmo.aposReferencia(frames, instante);
 
             passos.add(new Passo(instante, referencia, acerto, paginas(frames), removida, escreveuEmDisco));
         }

@@ -68,6 +68,31 @@ class SimuladorTest {
     }
 
     @Test
+    void ganchoAposCadaReferenciaVeAPaginaJaCarregada() {
+        List<String> chamadas = new ArrayList<>();
+        AlgoritmoSubstituicao registraGancho = new AlgoritmoSubstituicao() {
+            @Override
+            public String nome() {
+                return "TESTE";
+            }
+
+            @Override
+            public int escolheVitima(Frame[] frames, int instante) {
+                return 0;
+            }
+
+            @Override
+            public void aposReferencia(Frame[] frames, int instante) {
+                chamadas.add(instante + ":" + frames[0].pagina());
+            }
+        };
+
+        Simulador.simula(registraGancho, 1, Referencias.de("5", "5", "6"));
+
+        assertEquals(List.of("1:5", "2:5", "3:6"), chamadas);
+    }
+
+    @Test
     void passosRegistramAcertoFaltaERemocao() {
         Resultado resultado = Simulador.simula("fifo", 2, Referencias.de("1", "2", "1", "3"));
         List<Passo> passos = resultado.passos();

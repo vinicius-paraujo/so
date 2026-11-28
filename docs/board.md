@@ -22,7 +22,6 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| P-07 | NRU | P-04 | — | Oráculos de NRU passando nos três traços; zeragem do R a cada 4 referências. |
 | P-08 | LFU e MFU | P-04 | — | Oráculos de LFU e MFU passando; contador zerado na evicção. |
 
 ## Em andamento
@@ -46,3 +45,4 @@ ADRs de que ele depende estão aceitas.
 | P-04 | Laço comum, métricas e FIFO | P-02, P-03, ADR-0006 | Tiago | FIFO reproduz os oráculos; evicções = faltas − frames; escritas contadas só com M = 1. |
 | P-05 | LRU e Ótimo | P-04 | Tiago | Oráculos de LRU e Ótimo passando, incluindo o conjunto residente final do LRU. |
 | P-06 | Clock | P-04 | Tiago | Oráculos de Clock passando; ponteiro só se move em evicções. |
+| P-07 | NRU | P-04 | Tiago | Oráculos de NRU passando nos três traços; zeragem do R a cada 4 referências. |
