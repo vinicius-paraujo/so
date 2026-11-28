@@ -59,6 +59,8 @@
 | H05 | Formato da saída do `defrag` (blocos movidos e memória deslocada). | `Blocos movidos: X | Memória deslocada: Y B`, seguindo os nomes das colunas da tabela do enunciado. |
 | H06 | Separador decimal do uso efetivo. | Ponto, como no exemplo (`25.00%`). |
 | H07 | `alloc 0`, tamanhos negativos e `init` com tamanho não positivo. | Erro, sem alterar a memória. |
+| H08 | O ponteiro do Next Fit fica "logo após o último bloco alocado": não está claro se alocações com `first`, `best` ou `worst` também o movem. | **Em aberto.** Os oráculos não dependem disso; decidir em A-05. |
+| H09 | Linhas em branco na saída do `show`. | O texto extraído do enunciado não tem linhas em branco; a linha de traços tem `tamanho + 2` caracteres (largura do mapa com colchetes). Os testes seguem isso. |
 
 ## 2. Visão geral (ADR-0007)
 
