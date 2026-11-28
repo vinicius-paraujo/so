@@ -21,7 +21,6 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| A-11 | Roteiros de demonstração | A-09 | — | Roteiros do enunciado e um roteiro comparativo dos quatro algoritmos. |
 
 ## Em andamento
 
@@ -47,3 +46,4 @@ ADRs de que ele depende estão aceitas.
 | A-07 | `defrag` INIT, END e OPT | A-04, A-06 | Tiago | Tabela de `defrag` do enunciado reproduzida; ponteiro do Next Fit zerado. |
 | A-08 | `show` e `stats` | A-04, A-06 | Tiago | Saída idêntica à sessão de exemplo do enunciado. |
 | A-09 | CLI e interpretador de comandos | A-05, A-07, A-08, ADR-0007 | Tiago | Sessão interativa e execução de roteiro produzem a saída esperada; erros de comando tratados. |
+| A-11 | Roteiros de demonstração | A-09 | Tiago | Roteiros do enunciado e um roteiro comparativo dos quatro algoritmos. |
