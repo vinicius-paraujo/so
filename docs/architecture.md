@@ -43,6 +43,7 @@
 |---|---|---|
 | RO01 | Resumo: `Algoritmo`, `Frames`, `Referências`, `Faltas de página`, `Taxa de faltas` (duas casas e `%`), `Evicções`, `Escritas em disco`, `Conjunto residente final` com `frame_ids` e `page_ids`. | Enunciado |
 | RO02 | `--verbose`: uma linha por referência antes do resumo: passo, `ref=`, frames entre colchetes (`.` = vazio), `falta`/`acerto`; em evicção, `(remove P)` e se houve escrita em disco. | Enunciado |
+| RO03 | Layout escolhido pela equipe, pois o alinhamento exato não é recuperável do PDF: no resumo, rótulos `frame_ids:`/`page_ids:` em 10 colunas e valores em colunas de 4 (alargadas para páginas maiores); no verbose, passo alinhado à direita, colunas separadas por dois espaços, páginas dos frames alinhadas pela maior. Taxa sempre com ponto decimal (`Locale.ROOT`). | Equipe |
 
 ### 1.5 Requisitos não funcionais
 
@@ -65,11 +66,11 @@
 |---|---|---|
 | H01 | Texto exato do verbose quando a evicção causa escrita em disco (o exemplo só tem leituras). | **Resolvida (equipe, 2026-11-16):** acrescenta-se `, escrita em disco` **só** quando a página removida tem M = 1: `falta (remove 1, escrita em disco)`. Sem escrita, a linha fica idêntica ao exemplo (`falta (remove 7)`). Mesmo termo da métrica do enunciado; Maziero §17.4.2 e §14.7.2 (página modificada é gravada na área de troca antes de sair). |
 | H08 | O exemplo do verbose mostra `ref=7`, sem o tipo de acesso; com traços que têm escritas, a letra explica por que houve escrita em disco. | **Resolvida (equipe, 2026-11-16):** o verbose mostra o tipo de acesso em todas as linhas (`ref=7R`, `ref=1W`). Diverge do exemplo oficial apenas nesse sufixo; o teste do verbose compara o restante da linha com o enunciado. |
-| H02 | Conjunto residente final quando sobram frames vazios (traço com menos páginas distintas que frames). | Listar todos os frames, com `.` nos vazios, como no verbose. |
+| H02 | Conjunto residente final quando sobram frames vazios (traço com menos páginas distintas que frames). | **Implementada (P-09), a confirmar pela equipe:** todos os frames são listados, com `.` nos vazios, como no verbose. |
 | H03 | Linhas inválidas no `.trace` (letra diferente de R/W, número negativo, texto). | **Implementada (P-03), a confirmar pela equipe:** erro `arquivo:linha: referência inválida '...'` em `stderr` e código de saída 2. Aceita a letra colada ou separada do número (`1W`, `1 W`). Comentário só no início da linha (`7 # x` é inválida). Arquivo sem nenhuma referência também é erro. |
 | H04 | Mensagens e código de saída para argumentos ausentes ou inválidos. | **Implementada (P-03), a confirmar pela equipe:** `Erro: <motivo>` seguido da linha de uso em `stderr`, nada em `stdout`, código de saída 2. Opções podem vir em qualquer ordem; opção desconhecida, repetida ou sem valor é erro. |
 | H05 | Maiúsculas no `--algo` (`LRU`) e na letra do acesso (`r`/`w`). | **Implementada (P-03), a confirmar pela equipe:** aceitas sem distinção de maiúsculas. |
-| H06 | Nome exibido em `Algoritmo:` (o exemplo mostra `LRU`). | Nome em maiúsculas; Ótimo como `OTIMO` ou `OPT`. **Precisa de decisão.** |
+| H06 | Nome exibido em `Algoritmo:` (o exemplo mostra `LRU`). | **Resolvida (Tiago, 2026-11-28):** nome em maiúsculas: `FIFO`, `LRU`, `OPT`, `CLOCK`, `NRU`, `LFU`, `MFU`. |
 | H07 | Momento da zeragem do R no NRU em relação à referência atual. | **Implementada (P-07):** após processar a 4ª, 8ª... referência, inclusive a página recém-carregada. É a interpretação que reproduz os valores de referência (todos os oráculos do NRU passam). |
 
 ## 2. Visão geral (ADR-0006)

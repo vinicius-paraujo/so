@@ -21,7 +21,7 @@ public class Otimo implements AlgoritmoSubstituicao {
 
     @Override
     public String nome() {
-        return "OTIMO";
+        return "OPT";
     }
 
     @Override
