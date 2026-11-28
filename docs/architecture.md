@@ -55,13 +55,15 @@
 | H01 | No exemplo, a sessão termina em `show` e a saída inclui o bloco `== Estatísticas ==`. | **Resolvida (equipe, 2026-11-16):** `show` imprime mapa, blocos ativos **e** estatísticas, exatamente como a saída esperada; `stats` imprime só as estatísticas. Na dúvida, exibir mais informação não contraria o exemplo. |
 | H02 | O mapa usa um caractere por byte. Para memórias grandes (por exemplo, `init 1000`), a linha fica longa. | Um caractere por byte, sem escala, como no exemplo. |
 | H03 | A linha de ids usa um caractere por byte. Ids com dois ou mais dígitos (10, 11...) não cabem; o id cresce a cada alocação bem-sucedida, mesmo com liberações. | **Resolvida (equipe, 2026-11-28):** 1–9 como dígito, 10–35 como letra (A = 10 ... Z = 35) e `*` acima de 35. A linha "Blocos ativos" mostra o id por extenso; a visual também. Pode mudar se o professor responder diferente. |
-| H04 | Formato das mensagens de erro de `freeid`/`freeaddr`, de comando antes de `init`, de comando desconhecido e de argumentos inválidos. | Mensagens no mesmo estilo de RF08 (`Erro: ...`), sem alterar a memória. Liberação, definida em A-06: `Erro: não existe bloco alocado com id N` e `Erro: o endereço N não é o início de um bloco alocado`. |
-| H05 | Formato da saída do `defrag` (blocos movidos e memória deslocada). | `Blocos movidos: X | Memória deslocada: Y B`, seguindo os nomes das colunas da tabela do enunciado. |
+| H04 | Formato das mensagens de erro de `freeid`/`freeaddr`, de comando antes de `init`, de comando desconhecido e de argumentos inválidos. | Mensagens no mesmo estilo de RF08 (`Erro: ...`), sem alterar a memória. Liberação, definida em A-06: `Erro: não existe bloco alocado com id N` e `Erro: o endereço N não é o início de um bloco alocado`. Interpretador, definido em A-09: `Erro: a memória ainda não foi inicializada; use init <tamanho> primeiro`, `Erro: comando desconhecido 'X' (comandos: ...)`, `Erro: uso: <sintaxe>`, `Erro: 'X' não é um número inteiro`, `Erro: algoritmo desconhecido 'X' (use first, best, worst ou next)`, `Erro: opção de defrag desconhecida 'X' (use init, end ou opt)`. Comandos e argumentos aceitam maiúsculas. |
+| H05 | Formato da saída do `defrag` (blocos movidos e memória deslocada). | **Confirmada em A-09:** `Blocos movidos: X \| Memória deslocada: Y B`. |
 | H06 | Separador decimal do uso efetivo. | Ponto, como no exemplo (`25.00%`). |
 | H07 | `alloc 0`, tamanhos negativos e `init` com tamanho não positivo. | Erro, sem alterar a memória. `init`: confirmado em A-03, com a mensagem `Erro: tamanho da memória deve ser maior que zero (recebido: N)`. `alloc`: confirmado em A-04, com `Erro: tamanho do bloco deve ser maior que zero (recebido: N)`. |
 | H08 | O ponteiro do Next Fit fica "logo após o último bloco alocado": não está claro se alocações com `first`, `best` ou `worst` também o movem. | **Resolvida (equipe, 2026-11-28):** leitura literal do enunciado; toda alocação bem-sucedida move o ponteiro, qualquer que seja o algoritmo. Liberações e falhas não o movem. |
 | H09 | Linhas em branco na saída do `show`. | O texto extraído do enunciado não tem linhas em branco; a linha de traços tem `tamanho + 2` caracteres (largura do mapa com colchetes). Os testes seguem isso. |
 | H10 | Linha "Blocos ativos" sem nenhum bloco alocado. | `Blocos ativos: nenhum`. |
+| H11 | Saída de `init`, `alloc`, `freeid` e `freeaddr` bem-sucedidos. | Nenhuma, como na sessão de exemplo do enunciado; só erros são impressos. |
+| H12 | Como a CLI recebe um roteiro. | Caminho do arquivo como único argumento (`./gradlew run --args="roteiro.cmd"`); cada comando executado é ecoado com `> ` antes da sua saída. Sem argumento, sessão interativa até o fim da entrada (Ctrl+D). |
 
 ## 2. Visão geral (ADR-0007)
 
@@ -178,7 +180,7 @@ trabalho-alocacao/
 └── docs/            não versionado nem entregue (ADR-0004)
 ```
 
-Comandos: `./gradlew build` (compila e testa), `./gradlew test`, `./gradlew run` (CLI),
+Comandos: `./gradlew build` (compila e testa), `./gradlew test`, `./gradlew run` (CLI interativa), `./gradlew run --args="roteiro.cmd"` (CLI com roteiro),
 `./gradlew runVisual` (simulação visual), `./gradlew installDist` (scripts em `build/install/`).
 
 ## 6. Riscos
