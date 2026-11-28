@@ -1,10 +1,9 @@
 package br.ufc.so.paginacao;
 
+import br.ufc.so.paginacao.entrada.ErroDeEntrada;
 import br.ufc.so.paginacao.nucleo.Resultado;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-
-import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -19,7 +18,7 @@ class OraculosDerivadosTest {
             "lfu,   3, 10", "lfu,   4,  8",
             "mfu,   3,  9", "mfu,   4, 10",
     })
-    void faltasBelady(String algoritmo, int frames, int faltas) throws IOException {
+    void faltasBelady(String algoritmo, int frames, int faltas) throws ErroDeEntrada {
         Resultado resultado = Traces.simula(algoritmo, frames, Traces.BELADY);
 
         assertEquals(faltas, resultado.faltasDePagina());
@@ -32,7 +31,7 @@ class OraculosDerivadosTest {
             "lfu, 8, 5, 2",
             "mfu, 6, 3, 3",
     })
-    void escritasCom3Frames(String algoritmo, int faltas, int eviccoes, int escritas) throws IOException {
+    void escritasCom3Frames(String algoritmo, int faltas, int eviccoes, int escritas) throws ErroDeEntrada {
         Resultado resultado = Traces.simula(algoritmo, 3, Traces.ESCRITAS);
 
         assertEquals(faltas, resultado.faltasDePagina());

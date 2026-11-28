@@ -1,12 +1,12 @@
 package br.ufc.so.paginacao;
 
+import br.ufc.so.paginacao.entrada.ErroDeEntrada;
 import br.ufc.so.paginacao.nucleo.Resultado;
 import br.ufc.so.paginacao.saida.FormatadorSaida;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 
@@ -26,7 +26,7 @@ class OraculosEnunciadoTest {
             "lfu,   3, 13", "lfu,   4,  9",
             "mfu,   3, 15", "mfu,   4, 12",
     })
-    void faltasSilberschatz(String algoritmo, int frames, int faltas) throws IOException {
+    void faltasSilberschatz(String algoritmo, int frames, int faltas) throws ErroDeEntrada {
         Resultado resultado = Traces.simula(algoritmo, frames, Traces.SILBERSCHATZ);
 
         assertEquals(20, resultado.referencias());
@@ -42,7 +42,7 @@ class OraculosEnunciadoTest {
             "lru,  3, 10", "lru,  4,  8",
             "opt,  3,  7", "opt,  4,  6",
     })
-    void faltasBelady(String algoritmo, int frames, int faltas) throws IOException {
+    void faltasBelady(String algoritmo, int frames, int faltas) throws ErroDeEntrada {
         Resultado resultado = Traces.simula(algoritmo, frames, Traces.BELADY);
 
         assertEquals(12, resultado.referencias());
@@ -57,7 +57,7 @@ class OraculosEnunciadoTest {
             "clock, 8, 5, 3",
             "nru,   9, 6, 2",
     })
-    void escritasCom3Frames(String algoritmo, int faltas, int eviccoes, int escritas) throws IOException {
+    void escritasCom3Frames(String algoritmo, int faltas, int eviccoes, int escritas) throws ErroDeEntrada {
         Resultado resultado = Traces.simula(algoritmo, 3, Traces.ESCRITAS);
 
         assertEquals(10, resultado.referencias());
@@ -67,7 +67,7 @@ class OraculosEnunciadoTest {
     }
 
     @Test
-    void resumoLruCom3Frames() throws IOException {
+    void resumoLruCom3Frames() throws ErroDeEntrada {
         Resultado resultado = Traces.simula("lru", 3, Traces.SILBERSCHATZ);
 
         assertEquals(List.of(1, 0, 7), resultado.framesFinais());
@@ -90,7 +90,7 @@ class OraculosEnunciadoTest {
     }
 
     @Test
-    void verboseLruCom3FramesDezPrimeirosPassos() throws IOException {
+    void verboseLruCom3FramesDezPrimeirosPassos() throws ErroDeEntrada {
         Resultado resultado = Traces.simula("lru", 3, Traces.SILBERSCHATZ);
 
         List<String> esperado = List.of(

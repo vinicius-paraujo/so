@@ -11,7 +11,6 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| P-04 | Laço comum, métricas e FIFO | P-02, P-03, ADR-0006 | — | FIFO reproduz os oráculos; evicções = faltas − frames; escritas contadas só com M = 1. |
 | P-05 | LRU e Ótimo | P-04 | — | Oráculos de LRU e Ótimo passando, incluindo o conjunto residente final do LRU. |
 | P-06 | Clock | P-04 | — | Oráculos de Clock passando; ponteiro só se move em evicções. |
 | P-07 | NRU | P-04 | — | Oráculos de NRU passando nos três traços; zeragem do R a cada 4 referências. |
@@ -27,7 +26,7 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| P-03 | Leitura de argumentos e do `.trace` | P-01 | — | Formatos `7`, `0R`, `1W`, comentários e linhas vazias; erros de argumento e de linha tratados. |
+| P-04 | Laço comum, métricas e FIFO | P-02, P-03, ADR-0006 | — | FIFO reproduz os oráculos; evicções = faltas − frames; escritas contadas só com M = 1. |
 
 ## Em andamento
 
@@ -46,3 +45,4 @@ ADRs de que ele depende estão aceitas.
 | P-00 | Documentação inicial (board, arquitetura, ADRs) | — | Marcos | Documentos em `docs/`. |
 | P-01 | Estrutura do projeto, construção e testes | ADR-0002 | Marcos | Um comando compila; um comando executa a suíte (vazia); código em `src/main/java`, testes em `src/test/java`, `traces/` e `docs/` à parte. |
 | P-02 | Traços e testes dos oráculos | P-01 | Tiago | Três `.trace` do enunciado criados; casos de `architecture.md` §4.1 e §4.2 escritos como testes e falhando. |
+| P-03 | Leitura de argumentos e do `.trace` | P-01 | Tiago | Formatos `7`, `0R`, `1W`, comentários e linhas vazias; erros de argumento e de linha tratados. |

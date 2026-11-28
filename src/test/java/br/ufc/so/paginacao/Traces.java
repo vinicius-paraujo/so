@@ -1,10 +1,10 @@
 package br.ufc.so.paginacao;
 
+import br.ufc.so.paginacao.entrada.ErroDeEntrada;
 import br.ufc.so.paginacao.entrada.LeitorTrace;
 import br.ufc.so.paginacao.nucleo.Resultado;
 import br.ufc.so.paginacao.nucleo.Simulador;
 
-import java.io.IOException;
 import java.nio.file.Path;
 
 // Executa a simulação sobre os traços do enunciado, lidos de traces/ como na linha de comando.
@@ -17,7 +17,7 @@ final class Traces {
     private Traces() {
     }
 
-    static Resultado simula(String algoritmo, int frames, String trace) throws IOException {
+    static Resultado simula(String algoritmo, int frames, String trace) throws ErroDeEntrada {
         return Simulador.simula(algoritmo, frames, LeitorTrace.le(Path.of("traces", trace)));
     }
 
