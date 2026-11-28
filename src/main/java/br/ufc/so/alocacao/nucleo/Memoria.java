@@ -7,11 +7,11 @@ import java.util.List;
 public class Memoria {
     private int tamanho;
     // Alocados e buracos juntos, ordenados por início, cobrindo [0, tamanho) sem lacunas nem sobreposição.
-    private final List<Bloco> blocos = new ArrayList<>();
+    final List<Bloco> blocos = new ArrayList<>();
     // Começa em 1 e nunca diminui, para que ids não sejam reaproveitados.
     int proximoId = 1;
     // Endereço logo após o último bloco alocado.
-    private int ponteiroNextFit;
+    int ponteiroNextFit;
 
     public Relato inicializa(int tamanho) {
         Relato relato = new Relato();
@@ -34,11 +34,54 @@ public class Memoria {
     }
 
     public Relato liberaPorId(int id) {
-        throw new UnsupportedOperationException("freeid ainda não implementado");
+        for (Bloco bloco : blocos) {
+            if (!bloco.livre && bloco.id == id) {
+                return libera(bloco);
+            }
+        }
+        Relato relato = new Relato();
+        relato.mensagemErro = "Erro: não existe bloco alocado com id " + id;
+        return relato;
     }
 
     public Relato liberaPorEndereco(int endereco) {
-        throw new UnsupportedOperationException("freeaddr ainda não implementado");
+        for (Bloco bloco : blocos) {
+            if (!bloco.livre && bloco.inicio == endereco) {
+                return libera(bloco);
+            }
+        }
+        Relato relato = new Relato();
+        relato.mensagemErro = "Erro: o endereço " + endereco + " não é o início de um bloco alocado";
+        return relato;
+    }
+
+    // Marca o bloco como livre e o une aos vizinhos livres (coalescência), para nunca haver dois buracos
+    // adjacentes. O ponteiro do Next Fit não muda.
+    private Relato libera(Bloco bloco) {
+        Relato relato = new Relato();
+        relato.blocoAfetado = bloco.copia();
+        bloco.livre = true;
+        bloco.id = 0;
+
+        int indice = blocos.indexOf(bloco);
+        Bloco anterior = indice > 0 ? blocos.get(indice - 1) : null;
+        Bloco posterior = indice < blocos.size() - 1 ? blocos.get(indice + 1) : null;
+
+        if (anterior != null && anterior.livre) {
+            relato.buracosUnidos.add(anterior.copia());
+        }
+        if (posterior != null && posterior.livre) {
+            relato.buracosUnidos.add(posterior.copia());
+            bloco.tamanho += posterior.tamanho;
+            blocos.remove(posterior);
+        }
+        if (anterior != null && anterior.livre) {
+            anterior.tamanho += bloco.tamanho;
+            blocos.remove(bloco);
+        }
+
+        relato.sucesso = true;
+        return relato;
     }
 
     public Relato desfragmenta(OpcaoDesfragmentacao opcao) {
