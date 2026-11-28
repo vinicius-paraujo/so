@@ -58,8 +58,8 @@
 | H04 | Formato das mensagens de erro de `freeid`/`freeaddr`, de comando antes de `init`, de comando desconhecido e de argumentos inválidos. | Mensagens no mesmo estilo de RF08 (`Erro: ...`), sem alterar a memória. Liberação, definida em A-06: `Erro: não existe bloco alocado com id N` e `Erro: o endereço N não é o início de um bloco alocado`. |
 | H05 | Formato da saída do `defrag` (blocos movidos e memória deslocada). | `Blocos movidos: X | Memória deslocada: Y B`, seguindo os nomes das colunas da tabela do enunciado. |
 | H06 | Separador decimal do uso efetivo. | Ponto, como no exemplo (`25.00%`). |
-| H07 | `alloc 0`, tamanhos negativos e `init` com tamanho não positivo. | Erro, sem alterar a memória. `init`: confirmado em A-03, com a mensagem `Erro: tamanho da memória deve ser maior que zero (recebido: N)`. |
-| H08 | O ponteiro do Next Fit fica "logo após o último bloco alocado": não está claro se alocações com `first`, `best` ou `worst` também o movem. | **Em aberto.** Os oráculos não dependem disso; decidir em A-05. |
+| H07 | `alloc 0`, tamanhos negativos e `init` com tamanho não positivo. | Erro, sem alterar a memória. `init`: confirmado em A-03, com a mensagem `Erro: tamanho da memória deve ser maior que zero (recebido: N)`. `alloc`: confirmado em A-04, com `Erro: tamanho do bloco deve ser maior que zero (recebido: N)`. |
+| H08 | O ponteiro do Next Fit fica "logo após o último bloco alocado": não está claro se alocações com `first`, `best` ou `worst` também o movem. | **Resolvida (equipe, 2026-11-28):** leitura literal do enunciado; toda alocação bem-sucedida move o ponteiro, qualquer que seja o algoritmo. Liberações e falhas não o movem. |
 | H09 | Linhas em branco na saída do `show`. | O texto extraído do enunciado não tem linhas em branco; a linha de traços tem `tamanho + 2` caracteres (largura do mapa com colchetes). Os testes seguem isso. |
 
 ## 2. Visão geral (ADR-0007)

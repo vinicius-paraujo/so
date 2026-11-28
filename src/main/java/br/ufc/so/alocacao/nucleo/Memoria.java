@@ -30,7 +30,130 @@ public class Memoria {
     }
 
     public Relato aloca(int tamanho, Algoritmo algoritmo) {
-        throw new UnsupportedOperationException("alloc ainda não implementado");
+        Relato relato = new Relato();
+        if (tamanho <= 0) {
+            relato.mensagemErro = "Erro: tamanho do bloco deve ser maior que zero (recebido: " + tamanho + ")";
+            return relato;
+        }
+
+        Bloco buraco = switch (algoritmo) {
+            case FIRST_FIT -> firstFit(tamanho, relato);
+            case BEST_FIT -> bestFit(tamanho, relato);
+            case WORST_FIT -> worstFit(tamanho, relato);
+            case NEXT_FIT -> nextFit(tamanho, relato);
+        };
+
+        // Falha não consome id nem move o ponteiro.
+        if (buraco == null) {
+            relato.mensagemErro = "Erro: sem espaço contíguo para " + tamanho + " bytes (livre total: "
+                    + livreTotal() + ", maior buraco: " + maiorBuraco() + ")";
+            return relato;
+        }
+
+        relato.buracoEscolhido = buraco.copia();
+        Bloco novo = ocupaInicioDoBuraco(buraco, tamanho);
+        ponteiroNextFit = novo.inicio + novo.tamanho;
+        relato.sucesso = true;
+        relato.blocoAfetado = novo.copia();
+        return relato;
+    }
+
+    // Primeiro buraco, em ordem crescente de endereço, em que o bloco caiba.
+    private Bloco firstFit(int tamanho, Relato relato) {
+        for (Bloco buraco : buracos()) {
+            relato.buracosExaminados.add(buraco.copia());
+            if (buraco.tamanho >= tamanho) {
+                return buraco;
+            }
+        }
+        return null;
+    }
+
+    // Menor buraco em que o bloco caiba; no empate, o de menor endereço (o primeiro encontrado).
+    private Bloco bestFit(int tamanho, Relato relato) {
+        Bloco escolhido = null;
+        for (Bloco buraco : buracos()) {
+            relato.buracosExaminados.add(buraco.copia());
+            if (buraco.tamanho >= tamanho && (escolhido == null || buraco.tamanho < escolhido.tamanho)) {
+                escolhido = buraco;
+            }
+        }
+        return escolhido;
+    }
+
+    // Maior buraco; no empate, o de menor endereço. Se nem o maior comporta o bloco, a alocação falha.
+    private Bloco worstFit(int tamanho, Relato relato) {
+        Bloco maior = null;
+        for (Bloco buraco : buracos()) {
+            relato.buracosExaminados.add(buraco.copia());
+            if (maior == null || buraco.tamanho > maior.tamanho) {
+                maior = buraco;
+            }
+        }
+        return maior != null && maior.tamanho >= tamanho ? maior : null;
+    }
+
+    // Começa no primeiro buraco cujo fim passa do ponteiro (o buraco que contém o ponteiro é examinado
+    // inteiro), segue em ordem crescente e, ao chegar ao fim da memória, volta ao endereço 0 até esgotar
+    // os buracos.
+    private Bloco nextFit(int tamanho, Relato relato) {
+        List<Bloco> buracos = buracos();
+        int primeiro = 0;
+        for (int i = 0; i < buracos.size(); i++) {
+            Bloco buraco = buracos.get(i);
+            if (buraco.inicio + buraco.tamanho > ponteiroNextFit) {
+                primeiro = i;
+                break;
+            }
+        }
+
+        for (int passo = 0; passo < buracos.size(); passo++) {
+            Bloco buraco = buracos.get((primeiro + passo) % buracos.size());
+            relato.buracosExaminados.add(buraco.copia());
+            if (buraco.tamanho >= tamanho) {
+                return buraco;
+            }
+        }
+        return null;
+    }
+
+    // O bloco fica no início do buraco; a sobra, se houver, continua livre logo depois dele.
+    private Bloco ocupaInicioDoBuraco(Bloco buraco, int tamanho) {
+        int indice = blocos.indexOf(buraco);
+        Bloco novo = new Bloco(buraco.inicio, tamanho, false, proximoId);
+        proximoId++;
+        blocos.set(indice, novo);
+        int sobra = buraco.tamanho - tamanho;
+        if (sobra > 0) {
+            blocos.add(indice + 1, new Bloco(buraco.inicio + tamanho, sobra, true, 0));
+        }
+        return novo;
+    }
+
+    private List<Bloco> buracos() {
+        List<Bloco> buracos = new ArrayList<>();
+        for (Bloco bloco : blocos) {
+            if (bloco.livre) {
+                buracos.add(bloco);
+            }
+        }
+        return buracos;
+    }
+
+    private int livreTotal() {
+        int livre = 0;
+        for (Bloco buraco : buracos()) {
+            livre += buraco.tamanho;
+        }
+        return livre;
+    }
+
+    private int maiorBuraco() {
+        int maior = 0;
+        for (Bloco buraco : buracos()) {
+            maior = Math.max(maior, buraco.tamanho);
+        }
+        return maior;
     }
 
     public Relato liberaPorId(int id) {

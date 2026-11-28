@@ -11,8 +11,6 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| A-07 | `defrag` INIT, END e OPT | A-04, A-06 | — | Tabela de `defrag` do enunciado reproduzida; ponteiro do Next Fit zerado. |
-| A-08 | `show` e `stats` | A-04, A-06 | — | Saída idêntica à sessão de exemplo do enunciado. |
 | A-09 | CLI e interpretador de comandos | A-05, A-07, A-08, ADR-0007 | — | Sessão interativa e execução de roteiro produzem a saída esperada; erros de comando tratados. |
 | A-10 | Simulação visual | A-09, ADR-0008 | — | Todos os itens de RF18 e RF19 atendidos com o roteiro `exemplo-nextfit.cmd`; Voltar restaura ids e ponteiro. |
 | A-11 | Roteiros de demonstração | A-09 | — | Roteiros do enunciado e um roteiro comparativo dos quatro algoritmos. |
@@ -25,8 +23,8 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| A-04 | First Fit, Best Fit e Worst Fit | A-03 | — | Testes de escolha, desempate, ids e erro sem espaço passando. |
-| A-05 | Next Fit | A-03, A-06 | — | Tabela do Next Fit do enunciado reproduzida passo a passo, incluindo ponteiro. |
+| A-07 | `defrag` INIT, END e OPT | A-04, A-06 | — | Tabela de `defrag` do enunciado reproduzida; ponteiro do Next Fit zerado. |
+| A-08 | `show` e `stats` | A-04, A-06 | — | Saída idêntica à sessão de exemplo do enunciado. |
 
 ## Em andamento
 
@@ -47,3 +45,5 @@ ADRs de que ele depende estão aceitas.
 | A-02 | Testes dos oráculos do enunciado | A-01 | Tiago | Todos os casos de `architecture.md` §4 escritos como testes e falhando. |
 | A-03 | Modelo da memória e `init` | A-02, ADR-0006 | Tiago | `MEMORIA`/`BLOCO` implementados; invariantes verificados em teste. |
 | A-06 | Liberação (`freeid`, `freeaddr`) e coalescência | A-03 | Tiago | Erros não alteram a memória; nunca dois livres adjacentes. |
+| A-04 | First Fit, Best Fit e Worst Fit | A-03 | Tiago | Testes de escolha, desempate, ids e erro sem espaço passando. |
+| A-05 | Next Fit | A-03, A-06 | Tiago | Tabela do Next Fit do enunciado reproduzida passo a passo, incluindo ponteiro. |
