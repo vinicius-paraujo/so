@@ -11,9 +11,6 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| A-04 | First Fit, Best Fit e Worst Fit | A-03 | — | Testes de escolha, desempate, ids e erro sem espaço passando. |
-| A-05 | Next Fit | A-03 | — | Tabela do Next Fit do enunciado reproduzida passo a passo, incluindo ponteiro. |
-| A-06 | Liberação (`freeid`, `freeaddr`) e coalescência | A-03 | — | Erros não alteram a memória; nunca dois livres adjacentes. |
 | A-07 | `defrag` INIT, END e OPT | A-04, A-06 | — | Tabela de `defrag` do enunciado reproduzida; ponteiro do Next Fit zerado. |
 | A-08 | `show` e `stats` | A-04, A-06 | — | Saída idêntica à sessão de exemplo do enunciado. |
 | A-09 | CLI e interpretador de comandos | A-05, A-07, A-08, ADR-0007 | — | Sessão interativa e execução de roteiro produzem a saída esperada; erros de comando tratados. |
@@ -28,7 +25,9 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| A-03 | Modelo da memória e `init` | A-02, ADR-0006 | — | `MEMORIA`/`BLOCO` implementados; invariantes verificados em teste. |
+| A-04 | First Fit, Best Fit e Worst Fit | A-03 | — | Testes de escolha, desempate, ids e erro sem espaço passando. |
+| A-05 | Next Fit | A-03 | — | Tabela do Next Fit do enunciado reproduzida passo a passo, incluindo ponteiro. |
+| A-06 | Liberação (`freeid`, `freeaddr`) e coalescência | A-03 | — | Erros não alteram a memória; nunca dois livres adjacentes. |
 
 ## Em andamento
 
@@ -47,3 +46,4 @@ ADRs de que ele depende estão aceitas.
 | A-00 | Documentação inicial (board, arquitetura, ADRs) | — | Marcos | Documentos em `docs/`. |
 | A-01 | Estrutura do projeto, construção e testes | ADR-0002 | Marcos | Um comando compila; um comando executa a suíte de testes (vazia); código em `src/main/java`, testes em `src/test/java`, `docs/` à parte. |
 | A-02 | Testes dos oráculos do enunciado | A-01 | Tiago | Todos os casos de `architecture.md` §4 escritos como testes e falhando. |
+| A-03 | Modelo da memória e `init` | A-02, ADR-0006 | Tiago | `MEMORIA`/`BLOCO` implementados; invariantes verificados em teste. |

@@ -14,6 +14,10 @@ public class Bloco {
         this.id = id;
     }
 
+    Bloco copia() {
+        return new Bloco(inicio, tamanho, livre, id);
+    }
+
     public int inicio() {
         return inicio;
     }
