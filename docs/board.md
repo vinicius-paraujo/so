@@ -5,22 +5,25 @@ Para mover um cartão, recorte a linha da tabela de origem e cole na tabela de d
 Um cartão só entra em **A fazer** quando todas as suas dependências estão em **Concluído** e as
 ADRs de que ele depende estão aceitas.
 
-**Pendências:** a lacuna H03 (`architecture.md` §1.3) foi resolvida pela equipe em A-08 e pode mudar se o professor responder diferente; as demais hipóteses são confirmadas nos cartões que as implementam. Os critérios de interface (RNF01) bloqueiam a simulação visual (A-10).
+**Pendências:** a lacuna H03 (`architecture.md` §1.3) foi resolvida pela equipe em A-08 e pode mudar se o professor responder diferente; as demais hipóteses são confirmadas nos cartões que as implementam. Os critérios de interface (RNF01) foram aprovados em 2026-11-28 (`architecture.md` §1.2.1).
 
 ## Backlog
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| A-10 | Simulação visual | A-09, ADR-0008 | — | Todos os itens de RF18 e RF19 atendidos com o roteiro `exemplo-nextfit.cmd`; Voltar restaura ids e ponteiro. |
 | A-12 | README | A-10 | — | Qualquer pessoa compila, executa a CLI, carrega um roteiro e abre a simulação visual seguindo só o README. |
 | A-13 | Documento de decisões de implementação | A-10 | — | Estruturas de dados (incluindo o bloco), classes/módulos e padrões descritos, sem referências a `docs/`. |
 | A-14 | Revisão aprofundada do código | A-12, A-13 | — | Código revisado linha a linha pela equipe; verificação da ADR-0004 sem resultados. |
 | A-15 | Roteiro da apresentação | A-14 | — | Falas divididas; cada decisão explicável sem consultar `docs/`. |
+| A-16 | Transições animadas (opcional, C8) | A-10 | — | Blocos deslizam no `defrag` e mudam de estado com transição curta; opção para desligar; Voltar e Reiniciar continuam exatos. |
+| A-17 | Modo comparação dos algoritmos (opcional, C9) | A-10 | — | O mesmo roteiro exibido com First, Best, Worst e Next Fit lado a lado, passo a passo. |
+| A-18 | Arrastar roteiro para a janela (opcional, C10) | A-10 | — | Soltar um arquivo `.cmd` na janela carrega o roteiro como o seletor de arquivo. |
 
 ## A fazer
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
+| A-10 | Simulação visual | A-09, ADR-0008 | — | Todos os itens de RF18 e RF19 atendidos com o roteiro `exemplo-nextfit.cmd`; Voltar restaura ids e ponteiro; critérios C1 a C7 do RNF01 atendidos. |
 
 ## Em andamento
 

@@ -36,9 +36,36 @@
 
 | ID | Requisito | Fonte |
 |---|---|---|
-| RNF01 | A interface gráfica deve ser **superior à do Trabalho 01** (escalonamento, mesmo professor). Critérios concretos a definir pela equipe. | Equipe |
+| RNF01 | A interface gráfica deve ser **superior à do Trabalho 01** (escalonamento, mesmo professor). Critérios na seção 1.2.1. | Equipe |
 
-### 1.2.1 Requisitos de entrega
+### 1.2.1 Critérios do RNF01 (aprovados pela equipe em 2026-11-28)
+
+Referência: a interface do Trabalho 01 (branch `trabalho-trinta-1`), em Swing com o tema do sistema
+operacional; Gantt animado de largura fixa (com rolagem horizontal), Reproduzir/Passo/Reiniciar/Mostrar
+tudo, controle deslizante de velocidade, cartões de métricas e aba de comparação. Não tinha Voltar,
+atalhos de teclado, dicas ao passar o mouse, legenda nem explicação do passo.
+
+**Obrigatórios** (A-10 só é concluído com todos):
+
+| ID | Critério | Verificação |
+|---|---|---|
+| C1 | Visual próprio e igual em qualquer sistema: paleta, fontes e espaçamentos definidos pelo projeto, sem depender do tema do sistema e sem bibliotecas além do JDK. | Abrir no Linux e no Windows e ver a mesma aparência. |
+| C2 | O mapa da memória inteira cabe sempre na largura da janela, sem rolagem horizontal, e acompanha o redimensionamento; a escala de endereços se ajusta ao tamanho da memória. | Testar com `init 32` e com `init 1000`. |
+| C3 | Explicação do passo em texto, gerada a partir do relato (ex.: "Best Fit examinou 4 buracos e escolheu @36 +6B, o menor que comporta 5 B"). | Teste automatizado do texto para cada tipo de comando. |
+| C4 | Legenda das marcações (alocado, buraco, examinado, escolhido, movido, ponteiro do Next Fit); buracos distinguidos também por hachura, não só pela cor. | Inspeção visual; as cores vêm de uma tabela única. |
+| C5 | Ao passar o mouse sobre um bloco, aparecem id, início, fim e tamanho. | Teste da função que descobre o bloco na posição do mouse. |
+| C6 | Atalhos de teclado: → avança, ← volta, espaço reproduz/pausa, Home reinicia. | Inspeção manual. |
+| C7 | Lista do roteiro ao lado do mapa, com o passo atual destacado; clicar em uma linha leva àquele passo. | Teste de salto para um passo pelo histórico de estados. |
+
+**Opcionais** (cartões próprios, se houver tempo):
+
+| ID | Critério |
+|---|---|
+| C8 | Transições animadas curtas (por exemplo, blocos deslizando no `defrag`), com opção de desligar. |
+| C9 | Modo comparação: o roteiro executado com os quatro algoritmos lado a lado, trocando o algoritmo de cada `alloc`. |
+| C10 | Arrastar o arquivo de roteiro para dentro da janela. |
+
+### 1.2.2 Requisitos de entrega
 
 | ID | Requisito | Fonte |
 |---|---|---|
