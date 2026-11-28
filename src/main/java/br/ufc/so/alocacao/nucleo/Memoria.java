@@ -3,6 +3,7 @@ package br.ufc.so.alocacao.nucleo;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 public class Memoria {
     private int tamanho;
@@ -46,7 +47,7 @@ public class Memoria {
         // Falha não consome id nem move o ponteiro.
         if (buraco == null) {
             relato.mensagemErro = "Erro: sem espaço contíguo para " + tamanho + " bytes (livre total: "
-                    + livreTotal() + ", maior buraco: " + maiorBuraco() + ")";
+                    + livre() + ", maior buraco: " + maiorBuraco() + ")";
             return relato;
         }
 
@@ -140,7 +141,12 @@ public class Memoria {
         return buracos;
     }
 
-    private int livreTotal() {
+    // Sem alinhamento nem fragmentação interna: o usado de cada bloco é o seu tamanho.
+    public int ocupado() {
+        return tamanho - livre();
+    }
+
+    public int livre() {
         int livre = 0;
         for (Bloco buraco : buracos()) {
             livre += buraco.tamanho;
@@ -148,12 +154,22 @@ public class Memoria {
         return livre;
     }
 
-    private int maiorBuraco() {
+    // Número de blocos livres, que mede a fragmentação externa.
+    public int quantidadeBuracos() {
+        return buracos().size();
+    }
+
+    public int maiorBuraco() {
         int maior = 0;
         for (Bloco buraco : buracos()) {
             maior = Math.max(maior, buraco.tamanho);
         }
         return maior;
+    }
+
+    // Percentual de 0 a 100; 0 antes do primeiro init, para não dividir por zero.
+    public double usoEfetivo() {
+        return tamanho == 0 ? 0 : ocupado() * 100.0 / tamanho;
     }
 
     public Relato liberaPorId(int id) {
@@ -207,18 +223,130 @@ public class Memoria {
         return relato;
     }
 
+    // Os k primeiros blocos alocados ficam colados no início e os demais colados no fim, com um único
+    // buraco entre eles. END é k = n, INIT é k = 0 e OPT escolhe o k que move menos bytes.
     public Relato desfragmenta(OpcaoDesfragmentacao opcao) {
-        throw new UnsupportedOperationException("defrag ainda não implementado");
+        List<Bloco> alocados = new ArrayList<>();
+        for (Bloco bloco : blocos) {
+            if (!bloco.livre) {
+                alocados.add(bloco);
+            }
+        }
+
+        int k = switch (opcao) {
+            case INIT -> 0;
+            case END -> alocados.size();
+            case OPT -> melhorK(alocados);
+        };
+
+        Relato relato = new Relato();
+        int[] destinos = destinos(alocados, k);
+        for (int i = 0; i < alocados.size(); i++) {
+            Bloco bloco = alocados.get(i);
+            if (bloco.inicio != destinos[i]) {
+                bloco.inicio = destinos[i];
+                // Guardado já na posição nova; a anterior está no estado antes do passo.
+                relato.blocosMovidos.add(bloco.copia());
+                relato.bytesMovidos += bloco.tamanho;
+            }
+        }
+
+        int livre = livre();
+        blocos.clear();
+        blocos.addAll(alocados.subList(0, k));
+        if (livre > 0) {
+            int inicioDoBuraco = k == 0 ? 0 : destinos[k - 1] + alocados.get(k - 1).tamanho;
+            blocos.add(new Bloco(inicioDoBuraco, livre, true, 0));
+        }
+        blocos.addAll(alocados.subList(k, alocados.size()));
+
+        ponteiroNextFit = 0;
+        relato.sucesso = true;
+        return relato;
     }
 
-    // Saída do show: mapa, blocos ativos e estatísticas.
+    // Endereço final de cada bloco alocado quando os k primeiros vão para o início e os demais para o fim.
+    private int[] destinos(List<Bloco> alocados, int k) {
+        int[] destinos = new int[alocados.size()];
+        int endereco = 0;
+        for (int i = 0; i < k; i++) {
+            destinos[i] = endereco;
+            endereco += alocados.get(i).tamanho;
+        }
+        endereco = tamanho;
+        for (int i = alocados.size() - 1; i >= k; i--) {
+            endereco -= alocados.get(i).tamanho;
+            destinos[i] = endereco;
+        }
+        return destinos;
+    }
+
+    // Custo de um k: soma dos tamanhos dos blocos cujo início muda. No empate, vale o maior k.
+    private int melhorK(List<Bloco> alocados) {
+        int melhorK = 0;
+        int menorCusto = Integer.MAX_VALUE;
+        for (int k = 0; k <= alocados.size(); k++) {
+            int[] destinos = destinos(alocados, k);
+            int custo = 0;
+            for (int i = 0; i < alocados.size(); i++) {
+                if (alocados.get(i).inicio != destinos[i]) {
+                    custo += alocados.get(i).tamanho;
+                }
+            }
+            if (custo <= menorCusto) {
+                menorCusto = custo;
+                melhorK = k;
+            }
+        }
+        return melhorK;
+    }
+
+    // Saída do show: mapa, blocos ativos e estatísticas. O mapa tem um caractere por byte, nas duas linhas.
     public String mostraMapa() {
-        throw new UnsupportedOperationException("show ainda não implementado");
+        StringBuilder uso = new StringBuilder();
+        StringBuilder ids = new StringBuilder();
+        List<String> ativos = new ArrayList<>();
+        for (Bloco bloco : blocos) {
+            char marcaUso = bloco.livre ? '.' : '#';
+            char marcaId = bloco.livre ? '.' : caractereDoId(bloco.id);
+            uso.append(String.valueOf(marcaUso).repeat(bloco.tamanho));
+            ids.append(String.valueOf(marcaId).repeat(bloco.tamanho));
+            if (!bloco.livre) {
+                ativos.add("[id=" + bloco.id + "] @" + bloco.inicio + " +" + bloco.tamanho + "B (usado="
+                        + bloco.tamanho + "B)");
+            }
+        }
+
+        String traco = "-".repeat(tamanho + 2);
+        return "Mapa de Memória (" + tamanho + " bytes)\n"
+                + traco + "\n"
+                + "[" + uso + "]\n"
+                + "[" + ids + "]\n"
+                + traco + "\n"
+                + "Blocos ativos: " + (ativos.isEmpty() ? "nenhum" : String.join(" | ", ativos)) + "\n"
+                + mostraEstatisticas();
     }
 
     // Saída do stats.
     public String mostraEstatisticas() {
-        throw new UnsupportedOperationException("stats ainda não implementado");
+        return "== Estatísticas ==\n"
+                + "Tamanho total: " + tamanho + " bytes\n"
+                + "Ocupado: " + ocupado() + " bytes | Livre: " + livre() + " bytes\n"
+                + "Buracos (fragmentação externa): " + quantidadeBuracos() + "\n"
+                + "Maior buraco livre: " + maiorBuraco() + " bytes\n"
+                + "Uso efetivo: " + String.format(Locale.ROOT, "%.2f", usoEfetivo()) + "%\n";
+    }
+
+    // Cada byte do mapa tem um caractere só: ids de 1 a 9 aparecem como dígito, de 10 a 35 como letra
+    // (A = 10 ... Z = 35) e, acima disso, como '*'. A linha de blocos ativos mostra o id por extenso.
+    static char caractereDoId(int id) {
+        if (id <= 9) {
+            return (char) ('0' + id);
+        }
+        if (id <= 35) {
+            return (char) ('A' + id - 10);
+        }
+        return '*';
     }
 
     // Cópia profunda, para a simulação visual guardar o estado de cada passo (Voltar e Reiniciar).
