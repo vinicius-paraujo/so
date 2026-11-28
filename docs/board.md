@@ -11,7 +11,6 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| P-09 | Saída: resumo e verbose | P-05, P-06, P-07, P-08 | — | Resumo e 10 primeiras linhas do verbose idênticos ao enunciado. |
 | P-10 | Bônus: simulação visual | P-09, ADR-0007 | — | Itens do bônus do enunciado atendidos com qualquer algoritmo, frames e traço. |
 | P-11 | README | P-09 | — | Qualquer pessoa compila e executa os três traços seguindo só o README. |
 | P-12 | Documento de decisões e análise de Belady | P-09 | — | Estruturas, módulos e padrões descritos; tabela de todos os algoritmos nos dois traços; algoritmos com anomalia identificados e explicados; sem referências a `docs/`. |
@@ -22,7 +21,7 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| P-08 | LFU e MFU | P-04 | — | Oráculos de LFU e MFU passando; contador zerado na evicção. |
+| P-09 | Saída: resumo e verbose | P-05, P-06, P-07, P-08 | — | Resumo e 10 primeiras linhas do verbose idênticos ao enunciado. |
 
 ## Em andamento
 
@@ -46,3 +45,4 @@ ADRs de que ele depende estão aceitas.
 | P-05 | LRU e Ótimo | P-04 | Tiago | Oráculos de LRU e Ótimo passando, incluindo o conjunto residente final do LRU. |
 | P-06 | Clock | P-04 | Tiago | Oráculos de Clock passando; ponteiro só se move em evicções. |
 | P-07 | NRU | P-04 | Tiago | Oráculos de NRU passando nos três traços; zeragem do R a cada 4 referências. |
+| P-08 | LFU e MFU | P-04 | Tiago | Oráculos de LFU e MFU passando; contador zerado na evicção. |
