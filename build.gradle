@@ -60,8 +60,6 @@ distributions {
 
 tasks.named('test') {
     useJUnitPlatform()
-    // A suíte começa vazia; os testes dos oráculos são adicionados antes de cada algoritmo
-    failOnNoDiscoveredTests = false
     // Os testes da interface desenham em memória, sem abrir janelas.
     systemProperty 'java.awt.headless', 'true'
 }

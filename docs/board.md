@@ -11,15 +11,13 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| P-13 | Revisão aprofundada do código | P-11, P-12 | — | Código revisado linha a linha pela equipe; verificação da ADR-0004 sem resultados. |
 | P-14 | Roteiro da apresentação | P-13 | — | Falas divididas; cada decisão explicável sem consultar `docs/`. |
 
 ## A fazer
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| P-11 | README | P-09 | — | Qualquer pessoa compila e executa os três traços seguindo só o README. |
-| P-12 | Documento de decisões e análise de Belady | P-09 | — | Estruturas, módulos e padrões descritos; tabela de todos os algoritmos nos dois traços; algoritmos com anomalia identificados e explicados; sem referências a `docs/`. |
+| P-13 | Revisão aprofundada do código | P-11, P-12 | — | Código revisado linha a linha pela equipe; verificação da ADR-0004 sem resultados. |
 
 ## Em andamento
 
@@ -49,3 +47,5 @@ ADRs de que ele depende estão aceitas.
 | P-16 | Transições animadas (opcional, C9) | P-10 | Tiago | Página entrando e saindo com transição curta; opção para desligar; Voltar e Reiniciar continuam exatos. |
 | P-17 | Arrastar o `.trace` para a janela (opcional, C10) | P-10 | Tiago | Soltar um arquivo na janela carrega o traço como o seletor de arquivo. |
 | P-15 | Comparação lado a lado (opcional, C8) | P-10 | Tiago | O mesmo traço em dois painéis com algoritmo e frames próprios, avançando juntos; demonstra a anomalia de Belady (FIFO 3 × 4 frames). |
+| P-11 | README | P-09 | Tiago | Qualquer pessoa compila e executa os três traços seguindo só o README. |
+| P-12 | Documento de decisões e análise de Belady | P-09 | Tiago | Estruturas, módulos e padrões descritos; tabela de todos os algoritmos nos dois traços; algoritmos com anomalia identificados e explicados; sem referências a `docs/`. |
