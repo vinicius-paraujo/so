@@ -159,6 +159,34 @@ class SimuladorTest {
     }
 
     @Test
+    void passoGuardaOEstadoDosFramesAntesEDepois() {
+        Resultado resultado = Simulador.simula("fifo", 2, Referencias.de("1W", "2", "1", "3"));
+
+        Passo acerto = resultado.passos().get(2);
+        assertEquals(0, acerto.frame());
+        assertEquals(1, acerto.antes().get(0).contadorAcessos());
+        assertEquals(2, acerto.depois().get(0).contadorAcessos());
+        assertEquals(3, acerto.depois().get(0).ultimoAcesso());
+
+        Passo eviccao = resultado.passos().get(3);
+        assertEquals(0, eviccao.frame());
+        assertEquals(new EstadoFrame(1, 1, 3, 2, true, true), eviccao.antes().get(0));
+        assertEquals(new EstadoFrame(3, 4, 4, 1, true, false), eviccao.depois().get(0));
+        assertTrue(eviccao.antes().get(1).equals(eviccao.depois().get(1)));
+    }
+
+    @Test
+    void ponteiroSoEhRegistradoNoClock() {
+        Passo fifo = Simulador.simula("fifo", 2, Referencias.de("1", "2", "3")).passos().get(2);
+        assertNull(fifo.ponteiroAntes());
+        assertNull(fifo.ponteiroDepois());
+
+        Passo clock = Simulador.simula("clock", 2, Referencias.de("1", "2", "3")).passos().get(2);
+        assertEquals(0, clock.ponteiroAntes());
+        assertEquals(1, clock.ponteiroDepois());
+    }
+
+    @Test
     void numeroDeFramesInvalido() {
         assertThrows(IllegalArgumentException.class,
                 () -> Simulador.simula("fifo", 0, Referencias.de("1")));

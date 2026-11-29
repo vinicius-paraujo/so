@@ -36,6 +36,8 @@ public final class Simulador {
 
         for (int instante = 1; instante <= referencias.size(); instante++) {
             Referencia referencia = referencias.get(instante - 1);
+            List<EstadoFrame> antes = estados(frames);
+            Integer ponteiroAntes = algoritmo.ponteiro();
             int indice = procura(frames, referencia.pagina());
             boolean acerto = indice >= 0;
             Integer removida = null;
@@ -60,7 +62,8 @@ public final class Simulador {
             }
             algoritmo.aposReferencia(frames, instante);
 
-            passos.add(new Passo(instante, referencia, acerto, paginas(frames), removida, escreveuEmDisco));
+            passos.add(new Passo(instante, referencia, acerto, indice, antes, estados(frames), removida,
+                    escreveuEmDisco, ponteiroAntes, algoritmo.ponteiro()));
         }
 
         return new Resultado(algoritmo.nome(), numeroFrames, referencias.size(), faltas, eviccoes, escritas,
@@ -85,7 +88,15 @@ public final class Simulador {
         return -1;
     }
 
-    // Retrato dos frames num instante: a página de cada um, null nos vazios.
+    private static List<EstadoFrame> estados(Frame[] frames) {
+        List<EstadoFrame> estados = new ArrayList<>(frames.length);
+        for (Frame frame : frames) {
+            estados.add(EstadoFrame.de(frame));
+        }
+        return Collections.unmodifiableList(estados);
+    }
+
+    // Página de cada frame, null nos vazios.
     private static List<Integer> paginas(Frame[] frames) {
         Integer[] paginas = new Integer[frames.length];
         for (int i = 0; i < frames.length; i++) {

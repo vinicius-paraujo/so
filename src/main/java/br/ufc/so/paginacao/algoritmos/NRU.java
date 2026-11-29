@@ -24,14 +24,22 @@ public class NRU implements AlgoritmoSubstituicao {
     // inclusive o da página carregada ou acessada nessa referência.
     @Override
     public void aposReferencia(Frame[] frames, int instante) {
-        if (instante % PERIODO_ZERAGEM == 0) {
+        if (zeraNoInstante(instante)) {
             for (Frame frame : frames) {
                 frame.zeraBitR();
             }
         }
     }
 
+    public static boolean zeraNoInstante(int instante) {
+        return instante % PERIODO_ZERAGEM == 0;
+    }
+
     static int classe(Frame frame) {
-        return 2 * (frame.bitR() ? 1 : 0) + (frame.bitM() ? 1 : 0);
+        return classe(frame.bitR(), frame.bitM());
+    }
+
+    public static int classe(boolean bitR, boolean bitM) {
+        return 2 * (bitR ? 1 : 0) + (bitM ? 1 : 0);
     }
 }

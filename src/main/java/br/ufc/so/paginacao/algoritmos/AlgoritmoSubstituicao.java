@@ -16,4 +16,9 @@ public interface AlgoritmoSubstituicao {
     // algoritmo manter estado periódico (o NRU zera os bits R) sem regras específicas no laço.
     default void aposReferencia(Frame[] frames, int instante) {
     }
+
+    // Posição do ponteiro, para algoritmos que têm um (Clock); null nos demais. Usado só na visualização.
+    default Integer ponteiro() {
+        return null;
+    }
 }

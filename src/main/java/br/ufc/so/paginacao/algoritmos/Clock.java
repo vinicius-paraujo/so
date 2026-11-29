@@ -28,6 +28,11 @@ public class Clock implements AlgoritmoSubstituicao {
         return vitima;
     }
 
+    @Override
+    public Integer ponteiro() {
+        return ponteiro;
+    }
+
     private static int proximo(int indice, int numeroFrames) {
         return (indice + 1) % numeroFrames;
     }

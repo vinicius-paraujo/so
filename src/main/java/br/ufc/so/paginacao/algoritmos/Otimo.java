@@ -11,7 +11,7 @@ public class Otimo implements AlgoritmoSubstituicao {
 
     // Páginas que nunca mais serão acessadas têm prioridade: o "próximo acesso" delas é o maior possível,
     // e entre várias delas vale o desempate pela carga mais antiga.
-    private static final int SEM_ACESSO_FUTURO = Integer.MAX_VALUE;
+    public static final int SEM_ACESSO_FUTURO = Integer.MAX_VALUE;
 
     private final List<Referencia> referencias;
 
@@ -26,11 +26,11 @@ public class Otimo implements AlgoritmoSubstituicao {
 
     @Override
     public int escolheVitima(Frame[] frames, int instante) {
-        return Escolha.maior(frames, frame -> proximoAcesso(frame.pagina(), instante));
+        return Escolha.maior(frames, frame -> proximoAcesso(referencias, frame.pagina(), instante));
     }
 
     // Número da próxima referência à página depois do instante atual.
-    private int proximoAcesso(int pagina, int instante) {
+    public static int proximoAcesso(List<Referencia> referencias, int pagina, int instante) {
         // A referência de número n está na posição n - 1; a busca começa na referência instante + 1
         for (int posicao = instante; posicao < referencias.size(); posicao++) {
             if (referencias.get(posicao).pagina() == pagina) {

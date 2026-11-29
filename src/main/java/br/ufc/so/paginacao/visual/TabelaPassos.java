@@ -1,0 +1,415 @@
+package br.ufc.so.paginacao.visual;
+
+import br.ufc.so.paginacao.nucleo.EstadoFrame;
+import br.ufc.so.paginacao.nucleo.Passo;
+import br.ufc.so.paginacao.nucleo.Referencia;
+import br.ufc.so.paginacao.nucleo.Resultado;
+
+import java.awt.BasicStroke;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.function.IntConsumer;
+import javax.swing.JComponent;
+import javax.swing.JViewport;
+import javax.swing.Scrollable;
+import javax.swing.SwingConstants;
+import javax.swing.ToolTipManager;
+
+// Tabela frames × passos, como nos livros: uma coluna por referência, uma linha por frame, e embaixo o
+// resultado (falta ou acerto) e a página que saiu. Colunas já processadas mostram o estado dos frames
+// após a referência; a coluna do passo atual fica destacada; as futuras mostram só a referência.
+@SuppressWarnings("serial")
+public final class TabelaPassos extends JComponent implements Scrollable {
+
+    static final int MARGEM = 12;
+    static final int LARGURA_ROTULOS = 92;
+    static final int ALTURA_CABECALHO = 48;
+    static final int ALTURA_FRAME = 40;
+    static final int ALTURA_RODAPE = 30;
+    static final int LARGURA_MINIMA_COLUNA = 38;
+    static final int LARGURA_MAXIMA_COLUNA = 72;
+
+    // Linhas especiais na grade, além dos frames 0..n-1
+    static final int LINHA_CABECALHO = -1;
+
+    // Posição na grade: coluna = índice do passo (0 = primeira referência); linha = frame, cabeçalho
+    // (-1), resultado (numeroFrames) ou página que saiu (numeroFrames + 1).
+    record Celula(int coluna, int linha) {
+    }
+
+    private SimulacaoPassoAPasso simulacao;
+    private IntConsumer aoEscolherPasso = posicao -> { };
+
+    public TabelaPassos() {
+        setOpaque(true);
+        setBackground(Tema.SUPERFICIE);
+        setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        ToolTipManager.sharedInstance().registerComponent(this);
+        ToolTipManager.sharedInstance().setInitialDelay(150);
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent evento) {
+                Celula celula = celulaEm(evento.getX(), evento.getY());
+                if (celula != null) {
+                    // Clicar numa coluna leva ao estado após aquela referência
+                    aoEscolherPasso.accept(celula.coluna() + 1);
+                }
+            }
+        });
+    }
+
+    public void mostra(SimulacaoPassoAPasso novaSimulacao) {
+        simulacao = novaSimulacao;
+        revalidate();
+        repaint();
+    }
+
+    public void aoEscolherPasso(IntConsumer acao) {
+        aoEscolherPasso = acao;
+    }
+
+    // Rola a tabela para que a coluna do passo atual fique visível.
+    public void mostraPassoAtual() {
+        if (simulacao == null || simulacao.noInicio()) {
+            scrollRectToVisible(new Rectangle(0, 0, 1, 1));
+            return;
+        }
+        int coluna = simulacao.posicao() - 1;
+        // Inclui à esquerda a largura dos rótulos fixos, para a coluna não ficar escondida sob eles
+        int rotulos = MARGEM + LARGURA_ROTULOS;
+        scrollRectToVisible(new Rectangle(xDaColuna(coluna) - rotulos - larguraColuna(), 0,
+                rotulos + 3 * larguraColuna(), 1));
+    }
+
+    // ---- geometria ----
+
+    private int numeroColunas() {
+        return simulacao == null ? 0 : simulacao.total();
+    }
+
+    private int numeroFrames() {
+        return simulacao == null ? 0 : simulacao.resultado().numeroFrames();
+    }
+
+    int larguraColuna() {
+        int colunas = numeroColunas();
+        if (colunas == 0) {
+            return LARGURA_MINIMA_COLUNA;
+        }
+        int disponivel = getWidth() - MARGEM - LARGURA_ROTULOS - MARGEM;
+        return Math.max(LARGURA_MINIMA_COLUNA, Math.min(LARGURA_MAXIMA_COLUNA, disponivel / colunas));
+    }
+
+    int xDaColuna(int coluna) {
+        return MARGEM + LARGURA_ROTULOS + coluna * larguraColuna();
+    }
+
+    int yDaLinha(int linha) {
+        int topoFrames = MARGEM + ALTURA_CABECALHO;
+        if (linha == LINHA_CABECALHO) {
+            return MARGEM;
+        }
+        if (linha <= numeroFrames()) {
+            return topoFrames + linha * ALTURA_FRAME;
+        }
+        return topoFrames + numeroFrames() * ALTURA_FRAME + ALTURA_RODAPE;
+    }
+
+    int alturaDaLinha(int linha) {
+        if (linha == LINHA_CABECALHO) {
+            return ALTURA_CABECALHO;
+        }
+        return linha < numeroFrames() ? ALTURA_FRAME : ALTURA_RODAPE;
+    }
+
+    // Célula na posição do mouse, ou null fora da grade.
+    Celula celulaEm(int x, int y) {
+        int colunas = numeroColunas();
+        if (colunas == 0 || x < xDaColuna(0) || x >= xDaColuna(colunas)) {
+            return null;
+        }
+        // Os rótulos das linhas ficam fixos à esquerda da área visível, sobre as colunas roladas
+        if (x < getVisibleRect().x + MARGEM + LARGURA_ROTULOS) {
+            return null;
+        }
+        int coluna = (x - xDaColuna(0)) / larguraColuna();
+        for (int linha = LINHA_CABECALHO; linha <= numeroFrames() + 1; linha++) {
+            if (y >= yDaLinha(linha) && y < yDaLinha(linha) + alturaDaLinha(linha)) {
+                return new Celula(coluna, linha);
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public Dimension getPreferredSize() {
+        int largura = MARGEM + LARGURA_ROTULOS + numeroColunas() * LARGURA_MINIMA_COLUNA + MARGEM;
+        int altura = yDaLinha(numeroFrames() + 1) + ALTURA_RODAPE + MARGEM;
+        return new Dimension(largura, altura);
+    }
+
+    // ---- dica ao passar o mouse ----
+
+    @Override
+    public String getToolTipText(MouseEvent evento) {
+        Celula celula = celulaEm(evento.getX(), evento.getY());
+        return celula == null ? null : dica(celula);
+    }
+
+    String dica(Celula celula) {
+        Passo passo = simulacao.resultado().passos().get(celula.coluna());
+        int numero = passo.numero();
+        boolean processado = numero <= simulacao.posicao();
+        Referencia referencia = passo.referencia();
+
+        if (celula.linha() == LINHA_CABECALHO) {
+            return "<html><b>Passo " + numero + "</b><br>" + (referencia.escrita() ? "Escrita" : "Leitura")
+                    + " da página " + referencia.pagina() + "<br>Clique para ir a este passo</html>";
+        }
+        if (!processado) {
+            return "<html>Passo " + numero + " ainda não processado<br>Clique para ir a este passo</html>";
+        }
+        if (celula.linha() == numeroFrames()) {
+            return "<html><b>Passo " + numero + ": " + (passo.acerto() ? "acerto" : "falta de página") + "</b><br>"
+                    + (passo.acerto() ? "A página " + referencia.pagina() + " já estava no frame "
+                    : "A página " + referencia.pagina() + " foi carregada no frame ") + passo.frame() + "</html>";
+        }
+        if (celula.linha() == numeroFrames() + 1) {
+            if (passo.paginaRemovida() == null) {
+                return "<html>Passo " + numero + ": nenhuma página saiu</html>";
+            }
+            return "<html><b>Passo " + numero + ": saiu a página " + passo.paginaRemovida() + "</b><br>"
+                    + (passo.escreveuEmDisco() ? "Estava modificada (M = 1): escrita em disco"
+                    : "Não estava modificada: sem escrita em disco") + "</html>";
+        }
+        EstadoFrame estado = passo.depois().get(celula.linha());
+        if (estado.vazio()) {
+            return "<html><b>Frame " + celula.linha() + "</b> · passo " + numero + "<br>Vazio</html>";
+        }
+        return "<html><b>Frame " + celula.linha() + "</b> · após o passo " + numero
+                + "<br>Página: " + estado.pagina()
+                + "<br>Carregada no passo: " + estado.cargaEm()
+                + "<br>Último acesso: passo " + estado.ultimoAcesso()
+                + "<br>Acessos desde a carga: " + estado.contadorAcessos()
+                + "<br>R = " + (estado.bitR() ? 1 : 0) + " · M = " + (estado.bitM() ? 1 : 0) + "</html>";
+    }
+
+    // ---- desenho ----
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        Graphics2D g = (Graphics2D) graphics.create();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setColor(getBackground());
+        g.fillRect(0, 0, getWidth(), getHeight());
+
+        if (numeroColunas() == 0) {
+            g.setColor(Tema.TEXTO_SUAVE);
+            g.setFont(Tema.fonte(14f, false));
+            g.drawString("Abra um arquivo .trace para começar.", MARGEM + 8, MARGEM + 28);
+            g.dispose();
+            return;
+        }
+
+        int atual = simulacao.posicao() - 1;
+        if (atual >= 0) {
+            g.setColor(Tema.COLUNA_ATUAL);
+            g.fillRect(xDaColuna(atual), MARGEM, larguraColuna(), yDaLinha(numeroFrames() + 1) + ALTURA_RODAPE - MARGEM);
+        }
+        for (int coluna = 0; coluna < numeroColunas(); coluna++) {
+            desenhaColuna(g, coluna, coluna < simulacao.posicao());
+        }
+        desenhaGrade(g);
+        if (atual >= 0) {
+            g.setColor(Tema.ACENTO);
+            g.setStroke(new BasicStroke(2f));
+            g.drawRect(xDaColuna(atual), MARGEM, larguraColuna(), yDaLinha(numeroFrames() + 1) + ALTURA_RODAPE - MARGEM);
+        }
+        desenhaRotulos(g);
+        g.dispose();
+    }
+
+    // Desenhados por último e presos à borda esquerda da área visível, para seguirem legíveis ao rolar.
+    private void desenhaRotulos(Graphics2D g) {
+        int esquerda = getVisibleRect().x;
+        int base = yDaLinha(numeroFrames() + 1) + ALTURA_RODAPE;
+        g.setColor(getBackground());
+        g.fillRect(esquerda, 0, MARGEM + LARGURA_ROTULOS, base + MARGEM);
+        g.setColor(Tema.BORDA);
+        g.setStroke(new BasicStroke(1f));
+        for (int linha = LINHA_CABECALHO; linha <= numeroFrames() + 1; linha++) {
+            g.drawLine(esquerda + MARGEM, yDaLinha(linha), esquerda + MARGEM + LARGURA_ROTULOS, yDaLinha(linha));
+        }
+        g.drawLine(esquerda + MARGEM, base, esquerda + MARGEM + LARGURA_ROTULOS, base);
+        g.drawLine(esquerda + MARGEM, MARGEM, esquerda + MARGEM, base);
+        g.drawLine(esquerda + MARGEM + LARGURA_ROTULOS, MARGEM, esquerda + MARGEM + LARGURA_ROTULOS, base);
+
+        g.setFont(Tema.fonte(12.5f, true));
+        g.setColor(Tema.TEXTO_SUAVE);
+        int x = esquerda + MARGEM + 6;
+        centralizaVertical(g, "Referência", x, yDaLinha(LINHA_CABECALHO), ALTURA_CABECALHO);
+        for (int frame = 0; frame < numeroFrames(); frame++) {
+            centralizaVertical(g, "Frame " + frame, x, yDaLinha(frame), ALTURA_FRAME);
+        }
+        centralizaVertical(g, "Resultado", x, yDaLinha(numeroFrames()), ALTURA_RODAPE);
+        centralizaVertical(g, "Saiu", x, yDaLinha(numeroFrames() + 1), ALTURA_RODAPE);
+    }
+
+    private void desenhaColuna(Graphics2D g, int coluna, boolean processado) {
+        Passo passo = simulacao.resultado().passos().get(coluna);
+        int x = xDaColuna(coluna);
+        int largura = larguraColuna();
+
+        // Cabeçalho: número do passo e a referência (página e tipo de acesso)
+        int yCabecalho = yDaLinha(LINHA_CABECALHO);
+        g.setFont(Tema.fonte(10.5f, false));
+        g.setColor(processado ? Tema.TEXTO_SUAVE : Tema.TEXTO_FUTURO);
+        centraliza(g, String.valueOf(passo.numero()), x, yCabecalho + 4, largura, 14);
+        g.setFont(Tema.fonteMonoespacada(14f, true));
+        g.setColor(processado ? Tema.TEXTO : Tema.TEXTO_FUTURO);
+        String tipo = passo.referencia().escrita() ? "W" : "R";
+        centraliza(g, passo.referencia().pagina() + tipo, x, yCabecalho + 20, largura, 24);
+        if (!processado) {
+            return;
+        }
+
+        boolean mostraBitR = usaBitR();
+        for (int frame = 0; frame < numeroFrames(); frame++) {
+            EstadoFrame estado = passo.depois().get(frame);
+            int y = yDaLinha(frame);
+            if (estado.vazio()) {
+                g.setFont(Tema.fonteMonoespacada(14f, false));
+                g.setColor(Tema.TEXTO_FUTURO);
+                centraliza(g, ".", x, y, largura, ALTURA_FRAME);
+                continue;
+            }
+            boolean entrou = !passo.acerto() && frame == passo.frame();
+            boolean acessado = passo.acerto() && frame == passo.frame();
+            if (entrou) {
+                g.setColor(Tema.ENTROU_FUNDO);
+                g.fillRoundRect(x + 4, y + 4, largura - 8, ALTURA_FRAME - 8, 8, 8);
+                g.setColor(Tema.ENTROU);
+                g.setStroke(new BasicStroke(1.5f));
+                g.drawRoundRect(x + 4, y + 4, largura - 8, ALTURA_FRAME - 8, 8, 8);
+            } else if (acessado) {
+                g.setColor(Tema.ACERTO);
+                g.setStroke(new BasicStroke(2f));
+                g.drawRoundRect(x + 4, y + 4, largura - 8, ALTURA_FRAME - 8, 8, 8);
+            }
+            g.setFont(Tema.fonteMonoespacada(15f, entrou || acessado));
+            g.setColor(entrou ? Tema.ENTROU : Tema.TEXTO);
+            centraliza(g, String.valueOf(estado.pagina()), x, y - 2, largura, ALTURA_FRAME);
+
+            // Bits: R só nos algoritmos que o consultam; M sempre que ligado (decide a escrita em disco)
+            g.setFont(Tema.fonte(9f, true));
+            int yBits = y + ALTURA_FRAME - 7;
+            if (mostraBitR && estado.bitR()) {
+                g.setColor(Tema.ACENTO);
+                g.drawString("R", x + 7, yBits);
+            }
+            if (estado.bitM()) {
+                g.setColor(Tema.ESCRITA_EM_DISCO);
+                g.drawString("M", x + largura - 7 - g.getFontMetrics().stringWidth("M"), yBits);
+            }
+        }
+
+        if (passo.ponteiroDepois() != null) {
+            desenhaPonteiro(g, x, yDaLinha(passo.ponteiroDepois()));
+        }
+
+        // Resultado: letra além da cor, para não depender só dela
+        int yResultado = yDaLinha(numeroFrames());
+        g.setColor(passo.acerto() ? Tema.ACERTO_FUNDO : Tema.FALTA_FUNDO);
+        g.fillRoundRect(x + 4, yResultado + 4, largura - 8, ALTURA_RODAPE - 8, 6, 6);
+        g.setFont(Tema.fonte(13f, true));
+        g.setColor(passo.acerto() ? Tema.ACERTO : Tema.FALTA);
+        centraliza(g, passo.acerto() ? "✓" : "F", x, yResultado, largura, ALTURA_RODAPE);
+
+        if (passo.paginaRemovida() != null) {
+            int ySaiu = yDaLinha(numeroFrames() + 1);
+            g.setFont(Tema.fonteMonoespacada(13f, true));
+            String texto = passo.paginaRemovida() + (passo.escreveuEmDisco() ? "↓" : "");
+            g.setColor(passo.escreveuEmDisco() ? Tema.ESCRITA_EM_DISCO : Tema.SAIU);
+            centraliza(g, texto, x, ySaiu, largura, ALTURA_RODAPE);
+        }
+    }
+
+    private boolean usaBitR() {
+        String algoritmo = simulacao.resultado().algoritmo();
+        return algoritmo.equals("CLOCK") || algoritmo.equals("NRU");
+    }
+
+    // Triângulo na borda esquerda da célula do frame para onde o ponteiro do Clock aponta.
+    private static void desenhaPonteiro(Graphics2D g, int x, int y) {
+        int meio = y + ALTURA_FRAME / 2;
+        g.setColor(Tema.PONTEIRO);
+        g.fillPolygon(new int[]{x + 1, x + 7, x + 1}, new int[]{meio - 5, meio, meio + 5}, 3);
+    }
+
+    private void desenhaGrade(Graphics2D g) {
+        g.setColor(Tema.BORDA);
+        g.setStroke(new BasicStroke(1f));
+        int esquerda = MARGEM;
+        int direita = xDaColuna(numeroColunas());
+        int topo = MARGEM;
+        int base = yDaLinha(numeroFrames() + 1) + ALTURA_RODAPE;
+        for (int linha = LINHA_CABECALHO; linha <= numeroFrames() + 1; linha++) {
+            g.drawLine(esquerda, yDaLinha(linha), direita, yDaLinha(linha));
+        }
+        g.drawLine(esquerda, base, direita, base);
+        g.drawLine(esquerda, topo, esquerda, base);
+        for (int coluna = 0; coluna <= numeroColunas(); coluna++) {
+            g.drawLine(xDaColuna(coluna), topo, xDaColuna(coluna), base);
+        }
+        // Linha mais forte separando os frames do resultado
+        g.setColor(Tema.TEXTO_FUTURO);
+        g.drawLine(esquerda, yDaLinha(numeroFrames()), direita, yDaLinha(numeroFrames()));
+    }
+
+    private static void centraliza(Graphics2D g, String texto, int x, int y, int largura, int altura) {
+        FontMetrics metricas = g.getFontMetrics();
+        int xTexto = x + (largura - metricas.stringWidth(texto)) / 2;
+        int yTexto = y + (altura - metricas.getHeight()) / 2 + metricas.getAscent();
+        g.drawString(texto, xTexto, yTexto);
+    }
+
+    private static void centralizaVertical(Graphics2D g, String texto, int x, int y, int altura) {
+        FontMetrics metricas = g.getFontMetrics();
+        g.drawString(texto, x, y + (altura - metricas.getHeight()) / 2 + metricas.getAscent());
+    }
+
+    // ---- Scrollable: a tabela ocupa a largura da janela quando cabe; senão, rola na horizontal ----
+
+    @Override
+    public Dimension getPreferredScrollableViewportSize() {
+        return getPreferredSize();
+    }
+
+    @Override
+    public int getScrollableUnitIncrement(Rectangle visivel, int orientacao, int direcao) {
+        return orientacao == SwingConstants.HORIZONTAL ? larguraColuna() : ALTURA_FRAME;
+    }
+
+    @Override
+    public int getScrollableBlockIncrement(Rectangle visivel, int orientacao, int direcao) {
+        return orientacao == SwingConstants.HORIZONTAL ? visivel.width - larguraColuna() : visivel.height;
+    }
+
+    @Override
+    public boolean getScrollableTracksViewportWidth() {
+        return getParent() instanceof JViewport viewport && viewport.getWidth() >= getPreferredSize().width;
+    }
+
+    @Override
+    public boolean getScrollableTracksViewportHeight() {
+        return getParent() instanceof JViewport viewport && viewport.getHeight() >= getPreferredSize().height;
+    }
+}

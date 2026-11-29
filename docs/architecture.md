@@ -49,9 +49,31 @@
 
 | ID | Requisito | Fonte |
 |---|---|---|
-| RNF01 | A interface gráfica do bônus deve ser **superior à do Trabalho 01** (escalonamento, mesmo professor). Critérios concretos a definir pela equipe. | Equipe |
+| RNF01 | A interface gráfica do bônus deve ser **superior à do Trabalho 01** (escalonamento, mesmo professor). Critérios na seção 1.5.1. | Equipe |
 
-### 1.5.1 Entregáveis
+### 1.5.1 Critérios do RNF01 (aprovados por Tiago em 2026-11-28)
+
+Adaptados dos critérios aprovados para o trabalho de Alocação (mesmo professor), que tomaram como
+referência a interface do Trabalho 01: Swing com o tema do sistema, Gantt de largura fixa com rolagem,
+Reproduzir/Passo/Reiniciar/Mostrar tudo, velocidade, cartões de métricas e aba de comparação; sem Voltar,
+atalhos, dicas ao passar o mouse, legenda nem explicação do passo.
+
+**Obrigatórios** (P-10 só é concluído com todos), além dos itens do bônus do enunciado:
+
+| ID | Critério | Verificação |
+|---|---|---|
+| C1 | Visual próprio e igual em qualquer sistema: paleta, fontes e espaçamentos do projeto, sem depender do tema do sistema e sem bibliotecas além do JDK. | Inspeção; cores e fontes vêm de uma tabela única. |
+| C2 | Tabela frames × passos, como nos livros: cabe na largura da janela quando possível e acompanha o redimensionamento; em traços longos, rola até o passo atual. | Testar com os traços do enunciado e com um traço longo. |
+| C3 | Explicação do passo em texto, por algoritmo (ex.: "LRU: últimos acessos 7→1, 0→2, 1→3; sai 7, o acesso mais antigo"). | Teste automatizado do texto para cada algoritmo. |
+| C4 | Legenda das marcações (acerto, falta, página que entrou, página que saiu, escrita em disco, ponteiro do Clock, bits R/M); acerto e falta distinguidos também por texto, não só pela cor. | Inspeção; cores de uma tabela única. |
+| C5 | Ao passar o mouse sobre uma célula, aparecem página, carga, último acesso, contador e bits R/M daquele frame naquele passo. | Teste da função que descobre a célula na posição do mouse. |
+| C6 | Atalhos: → avança, ← volta, espaço reproduz/pausa, Home reinicia, End vai ao fim. | Inspeção manual. |
+| C7 | Cadeia de referências com o passo atual destacado; clicar em uma referência leva àquele passo. | Teste do salto para um passo. |
+
+**Opcionais** (cartões próprios): C8 comparação lado a lado (ex.: FIFO com 3 e 4 frames no
+`belady.trace`, ADR-0007); C9 transições animadas, com opção de desligar; C10 arrastar o `.trace` para a janela.
+
+### 1.5.2 Entregáveis
 
 | ID | Requisito | Fonte |
 |---|---|---|
@@ -94,7 +116,9 @@
 ```
 REFERENCIA { Pagina, Escrita }
 FRAME      { Pagina (ou vazio), CargaEm, UltimoAcesso, ContadorAcessos, BitR, BitM }
-PASSO      { Numero, Pagina, Acerto, FramesDepois[], PaginaRemovida, EscreveuEmDisco }
+PASSO      { Numero, Referencia, Acerto, Frame, Antes[], Depois[], PaginaRemovida, EscreveuEmDisco,
+             PonteiroAntes, PonteiroDepois }   Antes/Depois: ESTADO_FRAME de cada frame
+ESTADO_FRAME { Pagina, CargaEm, UltimoAcesso, ContadorAcessos, BitR, BitM }  (retrato imutável)
 RESULTADO  { Algoritmo, NumeroFrames, Referencias, FaltasDePagina, Eviccoes,
              EscritasEmDisco, FramesFinais[], Passos[] }
 ```
