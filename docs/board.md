@@ -5,13 +5,12 @@ Para mover um cartão, recorte a linha da tabela de origem e cole na tabela de d
 Um cartão só entra em **A fazer** quando todas as suas dependências estão em **Concluído** e as
 ADRs de que ele depende estão aceitas.
 
-**Pendências:** as hipóteses de `architecture.md` §1.6 são confirmadas nos cartões que as implementam. Os critérios de interface (RNF01) foram aprovados em 2026-11-28 (`architecture.md` §1.5.1).
+**Pendências:** todos os cartões concluídos. Seguem em aberto, fora do board: H02 a H05 (`architecture.md` §1.6), a confirmar pela equipe, e o nome `OPT` na saída (`revisao.md`, R3).
 
 ## Backlog
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| P-14 | Roteiro da apresentação | P-13 | — | Falas divididas; cada decisão explicável sem consultar `docs/`. |
 
 ## A fazer
 
@@ -22,7 +21,6 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| P-13 | Revisão aprofundada do código | P-11, P-12 | Marcos | Código revisado linha a linha pela equipe; verificação da ADR-0004 sem resultados. |
 
 ## Revisão
 
@@ -49,3 +47,5 @@ ADRs de que ele depende estão aceitas.
 | P-15 | Comparação lado a lado (opcional, C8) | P-10 | Tiago | O mesmo traço em dois painéis com algoritmo e frames próprios, avançando juntos; demonstra a anomalia de Belady (FIFO 3 × 4 frames). |
 | P-11 | README | P-09 | Tiago | Qualquer pessoa compila e executa os três traços seguindo só o README. |
 | P-12 | Documento de decisões e análise de Belady | P-09 | Tiago | Estruturas, módulos e padrões descritos; tabela de todos os algoritmos nos dois traços; algoritmos com anomalia identificados e explicados; sem referências a `docs/`. |
+| P-13 | Revisão aprofundada do código | P-11, P-12 | Marcos | Código revisado linha a linha pela equipe; verificação da ADR-0004 sem resultados. |
+| P-14 | Roteiro da apresentação | P-13 | Marcos | Falas divididas; cada decisão explicável sem consultar `docs/`. |
