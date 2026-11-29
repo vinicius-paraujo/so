@@ -23,6 +23,10 @@ public final class PrincipalVisual {
     }
 
     public static void main(String[] args) {
+        // No Windows, o Java copia a janela para a tela pelo Direct3D, e alguns drivers de vídeo (AMD, por exemplo)
+        // seguram essa cópia: a tela só se atualiza segundos depois, ou vários passos de uma vez. Pelo GDI a
+        // cópia é imediata. Precisa vir antes de qualquer uso do AWT; nos outros sistemas a opção é ignorada.
+        System.setProperty("sun.java2d.d3d", "false");
         Argumentos argumentos = null;
         if (args.length > 0) {
             try {
