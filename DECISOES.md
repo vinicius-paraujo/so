@@ -1,185 +1,114 @@
-# Decisões de implementação
+# Decisões de implementação — Simulador de Paginação
 
-## Pacotes
+## 1. Organização do programa
 
-```
-(raiz)       Principal
-entrada      LeitorArgumentos, Argumentos, LeitorTrace, ErroDeEntrada
-nucleo       Simulador, Frame, EstadoFrame, Referencia, Passo, Resultado
-algoritmos   AlgoritmoSubstituicao, Algoritmos, Escolha,
-             FIFO, LRU, Otimo, Clock, NRU, LFU, MFU
-saida        FormatadorSaida
-visual       PrincipalVisual, PainelSimulacao, SimulacaoPassoAPasso, TabelaPassos,
-             DescricaoPasso, Legenda, ReceptorDeTraco, Tema, Botao
-```
+Separamos a simulação da entrada e da saída para que a linha de comando e a simulação visual usem
+exatamente o mesmo código. Os pacotes `nucleo` e `algoritmos` apenas simulam; `entrada` lê os
+argumentos e o `.trace`, e `saida` formata o resultado. A interface visual não simula: ela chama o
+mesmo `Simulador.simula` da linha de comando e só percorre os passos devolvidos, por isso as duas
+nunca divergem.
 
-`nucleo` e `algoritmos` não fazem entrada nem saída. `Principal` (linha de comando) e `visual` leem a
-entrada com `entrada` e chamam o mesmo `Simulador.simula`; a visual não simula, só percorre os passos
-que ele devolve, então as duas interfaces nunca divergem.
-
-## Frame
-
-Estrutura de controle de cada quadro da memória física. O frame é identificado pela posição no vetor
-`Frame[]` do simulador (o `frame_ids` da saída).
-
-| Campo | Tipo | |
+| Pacote | Classes principais | Responsabilidade |
 |---|---|---|
-| `pagina` | `Integer` | página residente; `null` = frame vazio |
-| `cargaEm` | `int` | referência em que a página foi carregada |
-| `ultimoAcesso` | `int` | última referência à página |
-| `contadorAcessos` | `int` | acessos desde a carga |
-| `bitR` | `boolean` | referência |
-| `bitM` | `boolean` | modificação |
+| `nucleo` | `Simulador`, `Frame`, `EstadoFrame`, `Referencia`, `Passo`, `Resultado` | Laço da simulação e métricas |
+| `algoritmos` | `AlgoritmoSubstituicao`, `Escolha`, `Algoritmos` e as sete classes | Escolha da vítima |
+| `entrada` | `LeitorArgumentos`, `LeitorTrace`, `ErroDeEntrada` | Argumentos e traço |
+| `saida` | `FormatadorSaida` | Resumo e `--verbose` |
+| `visual` | `PainelSimulacao`, `SimulacaoPassoAPasso`, `TabelaPassos`, `DescricaoPasso` | Simulação visual |
 
-O tempo é lógico: o número da referência no traço, a partir de 1. Os atributos ficam no frame, e não
-numa tabela indexada pela página, porque o enunciado zera o contador quando a página sai: `carrega`
-reinicia todos os campos, então uma página que volta nunca herda o histórico, sem código específico
-para isso. Também não é preciso um limite para os números de página.
+## 2. A estrutura de controle do frame
 
-Só o `Simulador` altera o frame (`carrega` e `registraAcesso` são visíveis apenas em `nucleo`). Os
-algoritmos leem os campos e, no máximo, chamam `zeraBitR()` (Clock e NRU).
+Cada quadro da memória física é um objeto `Frame`, identificado pela sua posição no vetor do
+simulador, que é o `frame_ids` da saída.
 
-## Registros
+| Campo | Tipo | Significado |
+|---|---|---|
+| `pagina` | `Integer` | Página residente; `null` quando o frame está vazio |
+| `cargaEm` | `int` | Referência em que a página foi carregada |
+| `ultimoAcesso` | `int` | Última referência à página |
+| `contadorAcessos` | `int` | Acessos desde a carga |
+| `bitR`, `bitM` | `boolean` | Bits de referência e de modificação |
 
-| Record | Campos |
+O tempo é lógico: o número da referência no traço, a partir de 1. Guardamos os atributos no frame, e
+não em uma tabela indexada pela página, porque o enunciado zera o contador quando a página sai. Como
+carregar uma página reinicia todos os campos, uma página que volta nunca herda o histórico anterior.
+Somente o `Simulador` altera o frame; os algoritmos apenas leem os campos, exceto Clock e NRU, que
+zeram o bit R.
+
+## 3. O laço da simulação
+
+`Simulador.simula` cria os frames vazios e trata cada referência da mesma forma. Se a página está em
+algum frame, há um acerto, e atualizamos o último acesso, o contador e o bit R, além do bit M quando
+o acesso é escrita. Caso contrário, há uma falta: usamos o menor frame livre e, quando não há nenhum,
+pedimos a vítima ao algoritmo, contamos uma evicção e, se a vítima tem M = 1, uma escrita em disco.
+Ao final, o algoritmo é avisado de que a referência terminou e registramos um `Passo`.
+
+Cada `Passo` guarda o estado de todos os frames antes e depois da referência, a página removida e,
+no Clock, o ponteiro. Esse retrato basta para o `--verbose`, para a explicação de cada decisão na
+visual e para voltar a qualquer passo sem refazer a simulação.
+
+## 4. Algoritmos de substituição
+
+Como o laço é igual para os sete algoritmos e só a escolha da vítima muda, usamos o padrão Strategy:
+cada algoritmo implementa `AlgoritmoSubstituicao.escolheVitima`. Isso mantém métricas e escrita em
+disco em um único lugar e permite que Clock e Ótimo guardem estado próprio, o ponteiro e as
+referências futuras. O desempate do enunciado, remover a página residente há mais tempo, fica na
+classe `Escolha` e vale para todos os algoritmos que podem empatar.
+
+| Algoritmo | Vítima |
 |---|---|
-| `Referencia` | `pagina`, `escrita` (`true` para `W`) |
-| `EstadoFrame` | os seis campos do `Frame`, imutável |
-| `Passo` | `numero`, `referencia`, `acerto`, `frame` (acessado ou carregado), `antes` e `depois` (`List<EstadoFrame>`), `paginaRemovida` (`null` sem evicção), `escreveuEmDisco`, `ponteiroAntes` e `ponteiroDepois` (Clock; `null` nos demais) |
-| `Resultado` | `algoritmo`, `numeroFrames`, `referencias`, `faltasDePagina`, `eviccoes`, `escritasEmDisco`, `framesFinais`, `passos` |
+| FIFO | Menor `cargaEm` |
+| LRU | Menor `ultimoAcesso` |
+| Ótimo | Página cujo próximo acesso está mais distante; sem acesso futuro, tem prioridade |
+| Clock | A partir do ponteiro, zera os R = 1 até achar R = 0; o ponteiro segue para o frame seguinte |
+| NRU | Menor classe 2·R + M; os bits R são zerados a cada 4 referências |
+| LFU | Menor `contadorAcessos` |
+| MFU | Maior `contadorAcessos` |
 
-O `Passo` guarda o estado completo antes e depois da referência. Isso basta para o `--verbose`, para a
-explicação de cada decisão na visual e para voltar a qualquer passo sem refazer a simulação.
+A zeragem periódica do NRU entra pelo método `aposReferencia`, para que a regra fique na classe do
+NRU e não no laço. O ponteiro do Clock começa no frame 0 e só se move em evicções; por isso
+`Algoritmos.cria` gera uma instância nova a cada simulação.
 
-## Simulador
+## 5. Entrada e saída
 
-`Simulador.simula(algoritmo, numeroFrames, referencias)` cria os frames vazios e, para cada referência
-`i`:
+`LeitorArgumentos` e `LeitorTrace` lançam `ErroDeEntrada` com a mensagem pronta, incluindo
+`arquivo:linha` para linhas inválidas do traço. O `Principal` converte esse erro em `Erro: …` na
+saída de erro, com código 2. `FormatadorSaida` monta o resumo e o `--verbose` com os rótulos do
+enunciado e usa `Locale.ROOT` para que a taxa saia como `60.00%` em qualquer idioma do sistema.
 
-1. guarda o estado dos frames (`antes`);
-2. se a página está em algum frame, é acerto: `registraAcesso(i, escrita)` (último acesso, contador,
-   R = 1 e, se escrita, M = 1);
-3. senão, é falta: usa o menor frame livre; sem frame livre, pergunta a vítima ao algoritmo, conta uma
-   evicção e, se a vítima tem M = 1, uma escrita em disco; então `carrega(pagina, i, escrita)`;
-4. chama `algoritmo.aposReferencia(frames, i)`;
-5. registra o `Passo`.
+## 6. Simulação visual
 
-Como a vítima só é escolhida com todos os frames ocupados, evicções = faltas − frames sempre que há
-mais faltas que frames. Páginas modificadas ainda residentes no fim não contam como escrita.
+A `SimulacaoPassoAPasso` guarda o `Resultado` e a posição atual. Avançar, voltar, reiniciar e ir ao
+fim só mudam essa posição, e como cada `Passo` já traz o estado completo, voltar é exato sem cópias.
+No `PainelSimulacao`, toda ação do usuário altera a simulação e chama um único método que redesenha a
+tela (Observer). A `TabelaPassos` desenha a tabela frames × referências no formato dos slides, e a
+`DescricaoPasso` explica cada decisão com os valores que o algoritmo comparou. O modo comparação roda
+uma segunda simulação sobre o mesmo traço e avisa quando o lado com mais frames tem mais faltas.
 
-## Algoritmos de substituição
+## 7. Padrões de projeto
 
-```java
-interface AlgoritmoSubstituicao {
-    String nome();                                     // "FIFO", "LRU", "OPT"...
-    int escolheVitima(Frame[] frames, int instante);   // índice do frame da vítima
-    default void aposReferencia(Frame[] frames, int instante) { }
-    default Integer ponteiro() { return null; }
-}
-```
-
-`Escolha.menor(frames, criterio)` e `Escolha.maior(frames, criterio)` escolhem o frame pelo critério
-e, no empate, o de menor `cargaEm`. O desempate do enunciado ("remove-se a página residente há mais
-tempo") fica escrito uma vez só e vale para todos os algoritmos que podem empatar.
-
-| Classe | Vítima | Estado próprio |
+| Padrão | Onde aparece | Motivo |
 |---|---|---|
-| `FIFO` | `menor(cargaEm)` | — |
-| `LRU` | `menor(ultimoAcesso)` | — |
-| `Otimo` | `maior(proximoAcesso)`; sem acesso futuro vale `Integer.MAX_VALUE`, por isso tem prioridade | as referências do traço |
-| `Clock` | a partir do ponteiro, zera os R = 1 e avança até achar R = 0; o ponteiro passa para o frame seguinte | `ponteiro`, começa em 0 |
-| `NRU` | `menor(2·R + M)`; em `aposReferencia`, zera o R de todos os frames quando `instante % 4 == 0` | — |
-| `LFU` | `menor(contadorAcessos)` | — |
-| `MFU` | `maior(contadorAcessos)` | — |
+| Strategy | `AlgoritmoSubstituicao` e as sete classes | Um laço para todos; cada regra isolada com seu estado |
+| Fábrica simples | `Algoritmos.cria` | Valor de `--algo` vira uma instância nova |
+| Objeto de resultado | `Passo` e `Resultado` | O núcleo informa o que fez sem imprimir |
+| Retrato imutável | `EstadoFrame` em cada `Passo` | Verbose, explicação e navegação sem simular de novo |
+| Observer | Ouvintes do Swing em `PainelSimulacao` | Eventos alteram a simulação; a tela reflete o estado |
 
-`Algoritmos.cria(nome, referencias)` converte o valor de `--algo` em uma instância nova a cada
-simulação, para que o ponteiro do Clock sempre comece no frame 0.
+## 8. Pontos que o enunciado não define
 
-Strategy porque o laço é igual para os sete e só a escolha da vítima muda: métricas, escrita em disco
-e passos ficam em um lugar só, e cada regra é uma classe pequena. Dois algoritmos têm estado que não é
-do frame (o ponteiro do Clock e as referências futuras do Ótimo), o que um método solto não guardaria.
-A zeragem periódica do NRU entra pelo gancho `aposReferencia`, e não como um `if (nru)` no laço: a
-regra fica na classe do NRU. O ponteiro só se move dentro de `escolheVitima`, ou seja, só em evicções.
-
-## Entrada e saída
-
-`LeitorArgumentos.le(args)` devolve `Argumentos(algoritmo, frames, trace, verbose)`.
-`LeitorTrace.le(caminho)` devolve a `List<Referencia>`; cada linha útil precisa casar com
-`(\d+)\s*([RrWw])?`. Os dois lançam `ErroDeEntrada` (exceção verificada) com a mensagem pronta,
-incluindo `arquivo:linha` para linhas inválidas.
-
-`Principal.executa(args, saida, erro)` lê os argumentos, lê o traço, simula e imprime; um
-`ErroDeEntrada` vira `Erro: …` em `stderr` e código 2. O `main` só chama `System.exit(executa(...))`,
-o que permite testar os códigos de saída sem encerrar a JVM.
-
-`FormatadorSaida.resumo(resultado)` e `verbose(resultado)` montam os textos com os rótulos do
-enunciado. A taxa usa `Locale.ROOT` para sair `60.00%` em qualquer idioma do sistema. No resumo, os
-valores ficam em colunas de 4 caracteres (alargadas para páginas com mais dígitos); no verbose, as
-páginas dentro dos colchetes são alinhadas pela maior.
-
-## Simulação visual
-
-`SimulacaoPassoAPasso` guarda o `Resultado` e uma posição de 0 (antes da primeira referência) até o
-total. Avançar, voltar, reiniciar, ir ao fim e saltar só mudam a posição; as métricas parciais são
-contadas nos passos até ela. Como cada `Passo` já traz o estado completo, voltar é exato sem guardar
-cópias nem desfazer operações.
-
-`PainelSimulacao` é a tela. Botões, atalhos, temporizador da reprodução, clique na tabela e caixas de
-opção só alteram a simulação e chamam `atualiza`, que redesenha tudo a partir dela (Observer, pelos
-ouvintes do Swing). Trocar algoritmo ou frames chama `Simulador.simula` de novo e mantém a posição. Os
-atalhos ficam no mapa `WHEN_IN_FOCUSED_WINDOW` do painel; nenhum outro componente recebe foco, para
-que setas e espaço sempre cheguem a eles, e por isso o próprio painel é focável.
-
-`TabelaPassos` desenha a tabela frames × referências a partir dos `Passo`: colunas processadas com o
-estado `depois`, a atual destacada, as futuras só com a referência. `celulaEm(x, y)` converte a posição
-do mouse em célula, usada no clique (salto) e na dica (atributos do `EstadoFrame`). As colunas ocupam a
-largura disponível e, em traços longos, a tabela rola até o passo atual com os rótulos das linhas fixos.
-A animação só acontece ao avançar exatamente um passo: um temporizador interpola a página removida até
-a linha "Saiu" e a entrada da nova; qualquer outro movimento chama `interrompeAnimacao`. O estado
-mostrado é sempre o do `Passo`, então a animação não afeta voltar nem reiniciar.
-
-`DescricaoPasso.descreve(resultado, passo)` gera a explicação a partir de `passo.antes()`, com os
-valores que o algoritmo comparou. Usa os mesmos métodos das classes (`Otimo.proximoAcesso`,
-`NRU.classe`, `NRU.zeraNoInstante`); no Clock, refaz o caminho do ponteiro a partir de `ponteiroAntes`
-e dos bits R anteriores.
-
-No modo comparação, o painel mantém uma segunda `SimulacaoPassoAPasso` (lado B) sobre as mesmas
-referências e a leva para a posição do lado A após cada movimento. O aviso de anomalia aparece quando
-os dois lados usam o mesmo algoritmo e o lado com mais frames tem mais faltas no total.
-
-| Classe | |
-|---|---|
-| `PrincipalVisual` | abre a janela; aceita os mesmos argumentos do `pager` |
-| `Legenda` | marcações da tabela, desenhadas com as mesmas cores e símbolos |
-| `ReceptorDeTraco` | `TransferHandler` que abre o arquivo arrastado pelo mesmo caminho do seletor |
-| `Tema`, `Botao` | cores, fontes e botão próprios, para a janela não depender do tema do sistema |
-
-## Padrões
-
-| Padrão | Onde | Por quê |
-|---|---|---|
-| Strategy | `AlgoritmoSubstituicao` e as sete classes | um laço para todos; cada regra isolada e com seu estado |
-| Fábrica simples | `Algoritmos.cria` | nome de `--algo` → instância nova |
-| Objeto de resultado | `Passo`, `Resultado` | o núcleo informa o que fez sem imprimir; CLI e visual usam o que precisam |
-| Retrato imutável | `EstadoFrame` em cada `Passo` | verbose, explicação e navegação sem resimular |
-| Observer | ouvintes do Swing em `PainelSimulacao` | eventos só mudam a simulação; `atualiza` reflete o estado |
-
-## Comportamentos escolhidos
-
-- O verbose mostra o tipo de acesso na referência (`ref=7R`, `ref=1W`); o restante da linha segue o
-  exemplo do enunciado. Na evicção de página com M = 1, a linha termina em `(remove P, escrita em disco)`.
+- O verbose mostra o tipo de acesso (`ref=7R`) e, na evicção de página com M = 1, termina em
+  `(remove P, escrita em disco)`.
 - `Algoritmo:` mostra `FIFO`, `LRU`, `OPT`, `CLOCK`, `NRU`, `LFU` ou `MFU`.
-- No conjunto residente final, frames nunca ocupados aparecem como `.`.
-- O NRU zera os bits R depois de processar a 4ª, 8ª, 12ª… referência, inclusive o da página que acabou
-  de entrar; é a interpretação que reproduz os valores de referência.
-- No `.trace`, a letra pode vir colada ou separada do número e em minúscula; `#` só inicia comentário no
-  começo da linha; um arquivo sem nenhuma referência é erro.
-- Opções de linha de comando em qualquer ordem e `--algo` sem distinção de maiúsculas; opção repetida,
-  desconhecida ou sem valor é erro.
+- Frames nunca ocupados aparecem como `.` no conjunto residente final.
+- O NRU zera os bits R depois da 4ª, 8ª, 12ª… referência, inclusive o da página que acabou de entrar,
+  pois é a interpretação que reproduz os valores de referência.
+- No `.trace`, a letra pode vir colada ou separada e em minúscula; `#` inicia comentário apenas no
+  começo da linha. As opções da linha de comando aceitam qualquer ordem.
 
-## Resultados
+## 9. Resultados
 
-Faltas de página (todos reproduzidos pela suíte de testes, junto com os valores do enunciado):
+Faltas de página, todas conferidas pela suíte de testes:
 
 | Traço | Frames | FIFO | LRU | Ótimo | Clock | NRU | LFU | MFU |
 |---|---|---|---|---|---|---|---|---|
@@ -188,49 +117,34 @@ Faltas de página (todos reproduzidos pela suíte de testes, junto com os valore
 | `belady` | 3 | 9 | 10 | 7 | 9 | 10 | 10 | 9 |
 | `belady` | 4 | 10 | 8 | 6 | 10 | 6 | 8 | 10 |
 
-`escritas.trace`, 3 frames (faltas / evicções / escritas em disco):
+## 10. Anomalia de Belady
 
-| FIFO | LRU | Ótimo | Clock | NRU | LFU | MFU |
-|---|---|---|---|---|---|---|
-| 6 / 3 / 3 | 9 / 6 / 3 | 6 / 3 / 3 | 8 / 5 / 3 | 9 / 6 / 2 | 8 / 5 / 2 | 6 / 3 / 3 |
+Executamos os sete algoritmos nos dois traços com 3 e 4 frames. No `silberschatz2001.trace`, todos
+têm menos faltas com 4 frames. No `belady.trace`, **FIFO, Clock e MFU** passam de 9 para 10 faltas ao
+ganhar um frame, ou seja, apresentam a anomalia; LRU, Ótimo, NRU e LFU não.
 
-## Anomalia de Belady
-
-No `silberschatz2001.trace`, todos os algoritmos têm menos faltas com 4 frames. No `belady.trace`,
-**FIFO, Clock e MFU** passam de 9 para 10 faltas ao ganhar um frame; LRU, Ótimo, NRU e LFU não.
-
-FIFO, com o verbose dos dois casos:
+No FIFO, a causa aparece nos passos 5 a 9:
 
 | Passo | Ref. | 3 frames | 4 frames |
 |---|---|---|---|
-| 4 | 4 | `[4 2 3]` falta, sai 1 | `[1 2 3 4]` falta |
-| 5 | 1 | `[4 1 3]` falta, sai 2 | acerto |
-| 6 | 2 | `[4 1 2]` falta, sai 3 | acerto |
-| 7 | 5 | `[5 1 2]` falta, sai 4 | `[5 2 3 4]` falta, sai 1 |
-| 8 | 1 | acerto | `[5 1 3 4]` falta, sai 2 |
-| 9 | 2 | acerto | `[5 1 2 4]` falta, sai 3 |
+| 5 | 1 | falta, sai 2 | acerto |
+| 6 | 2 | falta, sai 3 | acerto |
+| 7 | 5 | falta, sai 4 | falta, sai 1 |
+| 8 | 1 | acerto | falta, sai 2 |
+| 9 | 2 | acerto | falta, sai 3 |
 
-Com 3 frames, as páginas 1 e 2 são removidas e recarregadas nos passos 5 e 6, e ficam com carga
-recente. Com 4 frames, os mesmos passos são acertos, e o FIFO ignora acertos: 1 e 2 continuam sendo as
-cargas mais antigas e saem nos passos 7 e 8, logo antes de serem usadas. Depois do passo 7, o conjunto
-com 3 frames, {1, 2, 5}, não está contido no conjunto com 4 frames, {2, 3, 4, 5}; daí em diante, os
-4 frames erram em todas as referências.
+Com 3 frames, as páginas 1 e 2 são removidas e recarregadas nos passos 5 e 6 e passam a ter carga
+recente. Com 4 frames, esses passos são acertos, que o FIFO ignora; 1 e 2 continuam sendo as cargas
+mais antigas e saem logo antes de serem usadas. A partir daí, o conjunto com 3 frames, {1, 2, 5}, não
+está contido no conjunto com 4 frames, {2, 3, 4, 5}.
 
-O **Clock** escolhe as mesmas vítimas que o FIFO nesse traço. Em cada evicção, ou todas as páginas
-têm R = 1 e o ponteiro dá uma volta completa zerando os bits, ou a página sob o ponteiro já tem R = 0;
-nos dois casos sai a página sob o ponteiro, que é a carregada há mais tempo. Com 4 frames, o R = 1 que
-os acertos dos passos 5 e 6 dão a 1 e 2 é zerado na volta completa do passo 7, antes da decisão, e não
-as protege.
+O Clock repete as vítimas do FIFO nesse traço: na evicção do passo 7, todas as páginas têm R = 1, o
+ponteiro dá uma volta completa zerando os bits e remove a página carregada há mais tempo, de modo que
+o R dado a 1 e 2 pelos acertos não as protege. O MFU também repete o FIFO, porque com 4 frames os
+acertos deixam 1 e 2 com o maior contador, e com 3 frames todos os contadores empatam e o desempate
+pela carga mais antiga dá a ordem do FIFO.
 
-O **MFU** também repete o FIFO. Com 4 frames, os acertos dos passos 5 e 6 deixam 1 e 2 com contador 2,
-o maior, e elas saem justamente antes de serem usadas. Com 3 frames não há acertos antes do passo 8,
-todos os contadores valem 1 e o desempate pela carga mais antiga dá a ordem do FIFO.
-
-**LRU e Ótimo** não apresentam a anomalia em nenhum traço. São algoritmos de pilha: com n frames, o
-conjunto residente é sempre subconjunto do conjunto com n + 1 frames (o LRU mantém as n páginas usadas
-mais recentemente; o Ótimo, as que serão usadas mais cedo). Toda referência que acerta com n frames
-acerta com n + 1, então as faltas nunca aumentam.
-
-**NRU e LFU** não apresentaram a anomalia nesses traços, mas não são algoritmos de pilha, então não
-há garantia. No NRU com 4 frames, os acertos dos passos 5 e 6, depois da zeragem do passo 4, deixam 1 e
-2 com R = 1; no passo 7 sai a 3, de classe 0, e 1 e 2 são acertos nos passos 8 e 9.
+LRU e Ótimo não apresentam a anomalia em nenhum traço porque são algoritmos de pilha (Maziero, seção
+17.6): com n frames, o conjunto residente é sempre subconjunto do conjunto com n + 1 frames, então
+toda referência que acerta com n frames também acerta com n + 1. NRU e LFU não apresentaram a anomalia
+nesses traços, mas, como não são algoritmos de pilha, não há garantia de que ela não ocorra em outros.
