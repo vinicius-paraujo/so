@@ -23,6 +23,7 @@ import java.util.function.Consumer;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.InputMap;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -91,6 +92,23 @@ public final class PainelSimulacao extends JPanel {
     private final Timer temporizador = new Timer(600, evento -> passoAutomatico());
     private Consumer<String> avisaErro = mensagem -> JOptionPane.showMessageDialog(this, mensagem,
             "Arquivo .trace inválido", JOptionPane.ERROR_MESSAGE);
+    private final JLabel tituloMetricas = new JLabel();
+
+    // Modo comparação: um segundo lado (B), com algoritmo e frames próprios, sobre o mesmo traço e sempre na
+    // mesma posição do lado A (configurado na barra superior). Serve para ver a anomalia de Belady.
+    private final JCheckBox caixaComparar = new JCheckBox("Comparar", false);
+    private SimulacaoPassoAPasso simulacaoB;
+    private boolean ajustandoB;
+    private final JComboBox<OpcaoAlgoritmo> listaAlgoritmosB = new JComboBox<>(ALGORITMOS.toArray(OpcaoAlgoritmo[]::new));
+    private final JSpinner campoFramesB = new JSpinner(new SpinnerNumberModel(4, 1, MAXIMO_FRAMES, 1));
+    private final TabelaPassos tabelaB = new TabelaPassos();
+    private final JLabel tituloA = new JLabel();
+    private final JLabel resumoA = new JLabel();
+    private final JLabel resumoB = new JLabel();
+    private final JLabel alertaBelady = new JLabel();
+    private final JPanel cabecalhoA = new JPanel(new BorderLayout(12, 0));
+    private final JPanel secaoB = new JPanel(new BorderLayout(0, 6));
+    private final Legenda legenda = new Legenda();
 
     public PainelSimulacao() {
         super(new BorderLayout());
@@ -103,10 +121,12 @@ public final class PainelSimulacao extends JPanel {
         // Os demais componentes não recebem foco; sem um dono de foco dentro da tela, o foco ficaria
         // na própria janela e as teclas não chegariam aos atalhos
         setFocusable(true);
-        tabela.aoEscolherPasso(posicao -> {
-            requestFocusInWindow();
-            mova(() -> simulacao.irPara(posicao));
-        });
+        for (TabelaPassos qualquer : List.of(tabela, tabelaB)) {
+            qualquer.aoEscolherPasso(posicao -> {
+                requestFocusInWindow();
+                mova(() -> simulacao.irPara(posicao));
+            });
+        }
         atualiza();
     }
 
@@ -120,10 +140,13 @@ public final class PainelSimulacao extends JPanel {
     }
 
     public void defineAlgoritmo(String valor) {
+        listaAlgoritmos.setSelectedItem(opcao(valor));
+    }
+
+    private static OpcaoAlgoritmo opcao(String valor) {
         for (OpcaoAlgoritmo opcao : ALGORITMOS) {
             if (opcao.valor().equals(valor)) {
-                listaAlgoritmos.setSelectedItem(opcao);
-                return;
+                return opcao;
             }
         }
         throw new IllegalArgumentException("Algoritmo desconhecido: " + valor);
@@ -158,6 +181,9 @@ public final class PainelSimulacao extends JPanel {
         } else {
             if (simulacao.noFim()) {
                 simulacao.reinicia();
+                sincronizaB();
+                tabela.interrompeAnimacao();
+                tabelaB.interrompeAnimacao();
             }
             temporizador.setDelay(atrasoDoPasso());
             temporizador.start();
@@ -181,6 +207,31 @@ public final class PainelSimulacao extends JPanel {
         return tabela;
     }
 
+    void defineComparacao(boolean ligada) {
+        caixaComparar.setSelected(ligada);
+    }
+
+    void defineAlgoritmoB(String valor) {
+        listaAlgoritmosB.setSelectedItem(opcao(valor));
+    }
+
+    void defineFramesB(int frames) {
+        campoFramesB.setValue(Math.max(1, Math.min(MAXIMO_FRAMES, frames)));
+    }
+
+    SimulacaoPassoAPasso simulacaoB() {
+        return simulacaoB;
+    }
+
+    TabelaPassos tabelaB() {
+        return tabelaB;
+    }
+
+    // Texto do aviso de anomalia de Belady, ou null quando ele não está visível
+    String textoDoAvisoDeBelady() {
+        return alertaBelady.isVisible() ? alertaBelady.getText() : null;
+    }
+
     String textoDaExplicacao() {
         return explicacao.getText();
     }
@@ -196,17 +247,29 @@ public final class PainelSimulacao extends JPanel {
         pausa();
         int antes = simulacao.posicao();
         movimento.run();
+        sincronizaB();
         tabela.defineDuracaoAnimacao(TabelaPassos.DURACAO_ANIMACAO_MS);
+        tabelaB.defineDuracaoAnimacao(TabelaPassos.DURACAO_ANIMACAO_MS);
         anima(antes);
         atualiza();
     }
 
+    // O lado B sempre acompanha a posição do lado A.
+    private void sincronizaB() {
+        if (simulacaoB != null) {
+            simulacaoB.irPara(simulacao.posicao());
+        }
+    }
+
     // Só a ida para o passo seguinte é animada; qualquer outro movimento mostra o estado final na hora.
     private void anima(int posicaoAnterior) {
-        if (simulacao.posicao() == posicaoAnterior + 1) {
-            tabela.animaPassoAtual();
-        } else {
-            tabela.interrompeAnimacao();
+        boolean umPasso = simulacao.posicao() == posicaoAnterior + 1;
+        for (TabelaPassos qualquer : List.of(tabela, tabelaB)) {
+            if (umPasso) {
+                qualquer.animaPassoAtual();
+            } else {
+                qualquer.interrompeAnimacao();
+            }
         }
     }
 
@@ -223,8 +286,10 @@ public final class PainelSimulacao extends JPanel {
         }
         int antes = simulacao.posicao();
         simulacao.avanca();
+        sincronizaB();
         // A transição termina antes do passo seguinte da reprodução
         tabela.defineDuracaoAnimacao(atrasoDoPasso() * 4 / 5);
+        tabelaB.defineDuracaoAnimacao(atrasoDoPasso() * 4 / 5);
         anima(antes);
         atualiza();
     }
@@ -239,7 +304,41 @@ public final class PainelSimulacao extends JPanel {
         simulacao = new SimulacaoPassoAPasso(Simulador.simula(algoritmo.valor(), frames, referencias));
         simulacao.irPara(posicao);
         tabela.mostra(simulacao);
+        resimulaB();
+    }
+
+    private void resimulaB() {
+        if (caixaComparar.isSelected() && referencias != null) {
+            OpcaoAlgoritmo algoritmo = (OpcaoAlgoritmo) listaAlgoritmosB.getSelectedItem();
+            int frames = (Integer) campoFramesB.getValue();
+            simulacaoB = new SimulacaoPassoAPasso(Simulador.simula(algoritmo.valor(), frames, referencias));
+            sincronizaB();
+        } else {
+            simulacaoB = null;
+        }
+        tabelaB.mostra(simulacaoB);
         atualiza();
+    }
+
+    // Ao ligar, B começa com o mesmo algoritmo de A e um frame a mais: o caso da anomalia de Belady.
+    private void alternaComparacao() {
+        pausa();
+        if (caixaComparar.isSelected()) {
+            ajustandoB = true;
+            listaAlgoritmosB.setSelectedItem(listaAlgoritmos.getSelectedItem());
+            campoFramesB.setValue(Math.min(MAXIMO_FRAMES, (Integer) campoFrames.getValue() + 1));
+            ajustandoB = false;
+        }
+        boolean comparando = caixaComparar.isSelected();
+        cabecalhoA.setVisible(comparando);
+        secaoB.setVisible(comparando);
+        // Na comparação, tabelas compactas e sem a legenda, para as duas caberem inteiras na altura
+        tabela.defineCompacta(comparando);
+        tabelaB.defineCompacta(true);
+        legenda.setVisible(!comparando);
+        tituloMetricas.setText(comparando ? "MÉTRICAS ATÉ AQUI (A)" : "MÉTRICAS ATÉ AQUI");
+        resimulaB();
+        revalidate();
     }
 
     private int atrasoDoPasso() {
@@ -277,9 +376,16 @@ public final class PainelSimulacao extends JPanel {
             rotuloPasso.setText("Passo " + passo.numero() + " de " + simulacao.total() + "  ·  "
                     + (passo.referencia().escrita() ? "escrita" : "leitura") + " da página "
                     + passo.referencia().pagina());
-            explicacao.setText(DescricaoPasso.descreve(simulacao.resultado(), passo));
+            String texto = DescricaoPasso.descreve(simulacao.resultado(), passo);
+            if (simulacaoB != null) {
+                texto = "A · " + descricaoDoLado(simulacao) + ": " + texto + "\n\nB · "
+                        + descricaoDoLado(simulacaoB) + ": "
+                        + DescricaoPasso.descreve(simulacaoB.resultado(), simulacaoB.passoAtual());
+            }
+            explicacao.setText(texto);
         }
         explicacao.setCaretPosition(0);
+        atualizaComparacao();
 
         metricaReferencias.setText(simulacao.posicao() + " / " + simulacao.total());
         metricaFaltas.setText(String.valueOf(simulacao.faltas()));
@@ -288,8 +394,48 @@ public final class PainelSimulacao extends JPanel {
         metricaEscritas.setText(String.valueOf(simulacao.escritasEmDisco()));
 
         tabela.repaint();
+        tabelaB.repaint();
         // Depois do layout, para que a largura das colunas já esteja calculada
-        SwingUtilities.invokeLater(tabela::mostraPassoAtual);
+        SwingUtilities.invokeLater(() -> {
+            tabela.mostraPassoAtual();
+            tabelaB.mostraPassoAtual();
+        });
+    }
+
+    private void atualizaComparacao() {
+        alertaBelady.setVisible(false);
+        if (simulacaoB == null) {
+            return;
+        }
+        tituloA.setText("A  ·  " + descricaoDoLado(simulacao));
+        resumoA.setText(resumo(simulacao));
+        resumoB.setText(resumo(simulacaoB));
+
+        // Mesmo algoritmo, mais frames e mais faltas no total: a anomalia de Belady
+        String algoritmoA = simulacao.resultado().algoritmo();
+        int framesA = simulacao.resultado().numeroFrames();
+        int framesB = simulacaoB.resultado().numeroFrames();
+        if (algoritmoA.equals(simulacaoB.resultado().algoritmo()) && framesA != framesB) {
+            SimulacaoPassoAPasso menos = framesA < framesB ? simulacao : simulacaoB;
+            SimulacaoPassoAPasso mais = framesA < framesB ? simulacaoB : simulacao;
+            if (mais.resultado().faltasDePagina() > menos.resultado().faltasDePagina()) {
+                alertaBelady.setText("<html><b>Anomalia de Belady:</b> com " + mais.resultado().numeroFrames()
+                        + " frames, o " + algoritmoA + " tem " + mais.resultado().faltasDePagina()
+                        + " faltas no total; com " + menos.resultado().numeroFrames() + " frames, tem "
+                        + menos.resultado().faltasDePagina() + ". Mais memória, mais faltas.</html>");
+                alertaBelady.setVisible(true);
+            }
+        }
+    }
+
+    private static String descricaoDoLado(SimulacaoPassoAPasso lado) {
+        return lado.resultado().algoritmo() + ", " + lado.resultado().numeroFrames() + " frames";
+    }
+
+    private static String resumo(SimulacaoPassoAPasso lado) {
+        return String.format(Locale.ROOT, "Até aqui: %d faltas (%.2f%%), %d evicções, %d escritas  ·  "
+                        + "no fim: %d faltas", lado.faltas(), lado.taxaDeFaltas(), lado.eviccoes(),
+                lado.escritasEmDisco(), lado.resultado().faltasDePagina());
     }
 
     private void escolheTraco() {
@@ -365,6 +511,12 @@ public final class PainelSimulacao extends JPanel {
             pausa();
             resimula(simulacao == null ? 0 : simulacao.posicao());
         });
+        caixaComparar.setOpaque(false);
+        caixaComparar.setFocusable(false);
+        caixaComparar.setForeground(Color.WHITE);
+        caixaComparar.setFont(Tema.fonte(13f, true));
+        caixaComparar.setToolTipText("Mostra um segundo lado (B) com algoritmo e frames próprios, avançando junto");
+        caixaComparar.addItemListener(evento -> alternaComparacao());
         Botao abrir = new Botao("Abrir traço…", true);
         abrir.setToolTipText("Escolhe um arquivo .trace; também dá para arrastar o arquivo para a janela");
         abrir.addActionListener(evento -> escolheTraco());
@@ -376,6 +528,8 @@ public final class PainelSimulacao extends JPanel {
         direita.add(Box.createHorizontalStrut(10));
         direita.add(rotuloDaBarra("Frames"));
         direita.add(campoFrames);
+        direita.add(Box.createHorizontalStrut(10));
+        direita.add(caixaComparar);
         direita.add(Box.createHorizontalStrut(10));
         direita.add(abrir);
 
@@ -389,14 +543,9 @@ public final class PainelSimulacao extends JPanel {
         area.setOpaque(false);
         area.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-        JScrollPane rolagem = new JScrollPane(tabela);
-        rolagem.setBorder(BorderFactory.createEmptyBorder());
-        rolagem.getViewport().setBackground(Tema.SUPERFICIE);
-        // Redesenha a tabela inteira ao rolar (em vez de copiar pixels), por causa dos rótulos fixos
-        rolagem.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
         JPanel cartaoTabela = cartao("Frames × referências");
-        cartaoTabela.add(rolagem, BorderLayout.CENTER);
-        cartaoTabela.add(new Legenda(), BorderLayout.SOUTH);
+        cartaoTabela.add(areaDasTabelas(), BorderLayout.CENTER);
+        cartaoTabela.add(legenda, BorderLayout.SOUTH);
 
         JPanel lateral = new JPanel(new BorderLayout(0, 16));
         lateral.setOpaque(false);
@@ -420,7 +569,8 @@ public final class PainelSimulacao extends JPanel {
         conteudoPasso.add(rolagemExplicacao, BorderLayout.CENTER);
         cartaoPasso.add(conteudoPasso, BorderLayout.CENTER);
 
-        JPanel cartaoMetricas = cartao("Métricas até aqui");
+        tituloMetricas.setText("MÉTRICAS ATÉ AQUI");
+        JPanel cartaoMetricas = cartao(tituloMetricas);
         JPanel grade = new JPanel(new GridLayout(0, 2, 12, 10));
         grade.setOpaque(false);
         grade.add(metrica("Referências", metricaReferencias));
@@ -436,6 +586,85 @@ public final class PainelSimulacao extends JPanel {
         area.add(cartaoTabela, BorderLayout.CENTER);
         area.add(lateral, BorderLayout.EAST);
         return area;
+    }
+
+    // Lado A sempre visível; o cabeçalho de A, o lado B e o aviso de Belady só no modo comparação.
+    private JComponent areaDasTabelas() {
+        JPanel area = new JPanel();
+        area.setLayout(new BoxLayout(area, BoxLayout.Y_AXIS));
+        area.setOpaque(false);
+
+        alertaBelady.setOpaque(true);
+        alertaBelady.setBackground(new Color(0xFEF3C7));
+        alertaBelady.setForeground(new Color(0x92400E));
+        alertaBelady.setFont(Tema.fonte(13f, false));
+        alertaBelady.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0xFCD34D)), BorderFactory.createEmptyBorder(6, 10, 6, 10)));
+        alertaBelady.setAlignmentX(LEFT_ALIGNMENT);
+        alertaBelady.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+        alertaBelady.setVisible(false);
+
+        tituloA.setFont(Tema.fonte(13.5f, true));
+        resumoA.setFont(Tema.fonte(12.5f, false));
+        resumoA.setForeground(Tema.TEXTO_SUAVE);
+        cabecalhoA.setOpaque(false);
+        cabecalhoA.add(tituloA, BorderLayout.WEST);
+        cabecalhoA.add(resumoA, BorderLayout.EAST);
+        cabecalhoA.setVisible(false);
+        JPanel secaoA = new JPanel(new BorderLayout(0, 6));
+        secaoA.setOpaque(false);
+        secaoA.setAlignmentX(LEFT_ALIGNMENT);
+        secaoA.add(cabecalhoA, BorderLayout.NORTH);
+        secaoA.add(rolagemDe(tabela), BorderLayout.CENTER);
+
+        listaAlgoritmosB.setFocusable(false);
+        listaAlgoritmosB.setToolTipText("Algoritmo do lado B");
+        listaAlgoritmosB.addActionListener(evento -> mudaLadoB());
+        ((JSpinner.DefaultEditor) campoFramesB.getEditor()).getTextField().setFocusable(false);
+        ((JSpinner.DefaultEditor) campoFramesB.getEditor()).getTextField().setColumns(3);
+        campoFramesB.setToolTipText("Número de frames do lado B");
+        campoFramesB.addChangeListener(evento -> mudaLadoB());
+        JLabel rotuloB = new JLabel("B  ·");
+        rotuloB.setFont(Tema.fonte(13.5f, true));
+        JPanel configuracaoB = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        configuracaoB.setOpaque(false);
+        configuracaoB.add(rotuloB);
+        configuracaoB.add(listaAlgoritmosB);
+        configuracaoB.add(rotuloSuave("Frames"));
+        configuracaoB.add(campoFramesB);
+        resumoB.setFont(Tema.fonte(12.5f, false));
+        resumoB.setForeground(Tema.TEXTO_SUAVE);
+        JPanel cabecalhoB = new JPanel(new BorderLayout(12, 0));
+        cabecalhoB.setOpaque(false);
+        cabecalhoB.add(configuracaoB, BorderLayout.WEST);
+        cabecalhoB.add(resumoB, BorderLayout.EAST);
+        secaoB.setOpaque(false);
+        secaoB.setAlignmentX(LEFT_ALIGNMENT);
+        secaoB.setBorder(BorderFactory.createEmptyBorder(12, 0, 0, 0));
+        secaoB.add(cabecalhoB, BorderLayout.NORTH);
+        secaoB.add(rolagemDe(tabelaB), BorderLayout.CENTER);
+        secaoB.setVisible(false);
+
+        area.add(alertaBelady);
+        area.add(secaoA);
+        area.add(secaoB);
+        return area;
+    }
+
+    private void mudaLadoB() {
+        if (!ajustandoB) {
+            pausa();
+            resimulaB();
+        }
+    }
+
+    private static JScrollPane rolagemDe(TabelaPassos tabela) {
+        JScrollPane rolagem = new JScrollPane(tabela);
+        rolagem.setBorder(BorderFactory.createEmptyBorder());
+        rolagem.getViewport().setBackground(Tema.SUPERFICIE);
+        // Redesenha a tabela inteira ao rolar (em vez de copiar pixels), por causa dos rótulos fixos
+        rolagem.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
+        return rolagem;
     }
 
     private JComponent barraDeControles() {
@@ -473,7 +702,10 @@ public final class PainelSimulacao extends JPanel {
         caixaAnimacoes.setFont(Tema.fonte(12.5f, false));
         caixaAnimacoes.setForeground(Tema.TEXTO);
         caixaAnimacoes.setToolTipText("Transição curta ao avançar um passo: a página que sai desce e a nova aparece");
-        caixaAnimacoes.addItemListener(evento -> tabela.defineAnimacoes(caixaAnimacoes.isSelected()));
+        caixaAnimacoes.addItemListener(evento -> {
+            tabela.defineAnimacoes(caixaAnimacoes.isSelected());
+            tabelaB.defineAnimacoes(caixaAnimacoes.isSelected());
+        });
         JLabel atalhos = new JLabel("Atalhos: ← → espaço Home End");
         atalhos.setFont(Tema.fonte(12f, false));
         atalhos.setForeground(Tema.TEXTO_SUAVE);
@@ -511,12 +743,15 @@ public final class PainelSimulacao extends JPanel {
     }
 
     private static JPanel cartao(String titulo) {
+        return cartao(new JLabel(titulo.toUpperCase(Locale.ROOT)));
+    }
+
+    private static JPanel cartao(JLabel rotulo) {
         JPanel cartao = new JPanel(new BorderLayout(0, 10));
         cartao.setBackground(Tema.SUPERFICIE);
         cartao.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Tema.BORDA),
                 BorderFactory.createEmptyBorder(12, 14, 12, 14)));
-        JLabel rotulo = new JLabel(titulo.toUpperCase(Locale.ROOT));
         rotulo.setFont(Tema.fonte(11.5f, true));
         rotulo.setForeground(Tema.TEXTO_SUAVE);
         cartao.add(rotulo, BorderLayout.NORTH);

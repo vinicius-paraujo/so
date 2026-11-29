@@ -35,6 +35,11 @@ public final class TabelaPassos extends JComponent implements Scrollable {
     static final int ALTURA_CABECALHO = 48;
     static final int ALTURA_FRAME = 40;
     static final int ALTURA_RODAPE = 30;
+
+    // Modo compacto, usado na comparação para que as duas tabelas caibam inteiras na altura da janela
+    static final int ALTURA_CABECALHO_COMPACTA = 38;
+    static final int ALTURA_FRAME_COMPACTA = 30;
+    static final int ALTURA_RODAPE_COMPACTA = 24;
     static final int LARGURA_MINIMA_COLUNA = 38;
     static final int LARGURA_MAXIMA_COLUNA = 72;
 
@@ -50,6 +55,9 @@ public final class TabelaPassos extends JComponent implements Scrollable {
     // aparece no frame; num acerto, a borda do frame acessado pulsa. Só a coluna recém-processada anima.
     static final int DURACAO_ANIMACAO_MS = 450;
 
+    private int alturaCabecalho = ALTURA_CABECALHO;
+    private int alturaFrame = ALTURA_FRAME;
+    private int alturaRodape = ALTURA_RODAPE;
     private SimulacaoPassoAPasso simulacao;
     private IntConsumer aoEscolherPasso = posicao -> { };
     private boolean animacoes = true;
@@ -162,6 +170,14 @@ public final class TabelaPassos extends JComponent implements Scrollable {
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) limita(alfa)));
     }
 
+    public void defineCompacta(boolean compacta) {
+        alturaCabecalho = compacta ? ALTURA_CABECALHO_COMPACTA : ALTURA_CABECALHO;
+        alturaFrame = compacta ? ALTURA_FRAME_COMPACTA : ALTURA_FRAME;
+        alturaRodape = compacta ? ALTURA_RODAPE_COMPACTA : ALTURA_RODAPE;
+        revalidate();
+        repaint();
+    }
+
     public void aoEscolherPasso(IntConsumer acao) {
         aoEscolherPasso = acao;
     }
@@ -203,21 +219,21 @@ public final class TabelaPassos extends JComponent implements Scrollable {
     }
 
     int yDaLinha(int linha) {
-        int topoFrames = MARGEM + ALTURA_CABECALHO;
+        int topoFrames = MARGEM + alturaCabecalho;
         if (linha == LINHA_CABECALHO) {
             return MARGEM;
         }
         if (linha <= numeroFrames()) {
-            return topoFrames + linha * ALTURA_FRAME;
+            return topoFrames + linha * alturaFrame;
         }
-        return topoFrames + numeroFrames() * ALTURA_FRAME + ALTURA_RODAPE;
+        return topoFrames + numeroFrames() * alturaFrame + alturaRodape;
     }
 
     int alturaDaLinha(int linha) {
         if (linha == LINHA_CABECALHO) {
-            return ALTURA_CABECALHO;
+            return alturaCabecalho;
         }
-        return linha < numeroFrames() ? ALTURA_FRAME : ALTURA_RODAPE;
+        return linha < numeroFrames() ? alturaFrame : alturaRodape;
     }
 
     // Célula na posição do mouse, ou null fora da grade.
@@ -242,7 +258,7 @@ public final class TabelaPassos extends JComponent implements Scrollable {
     @Override
     public Dimension getPreferredSize() {
         int largura = MARGEM + LARGURA_ROTULOS + numeroColunas() * LARGURA_MINIMA_COLUNA + MARGEM;
-        int altura = yDaLinha(numeroFrames() + 1) + ALTURA_RODAPE + MARGEM;
+        int altura = yDaLinha(numeroFrames() + 1) + alturaRodape + MARGEM;
         return new Dimension(largura, altura);
     }
 
@@ -313,7 +329,7 @@ public final class TabelaPassos extends JComponent implements Scrollable {
         int atual = simulacao.posicao() - 1;
         if (atual >= 0) {
             g.setColor(Tema.COLUNA_ATUAL);
-            g.fillRect(xDaColuna(atual), MARGEM, larguraColuna(), yDaLinha(numeroFrames() + 1) + ALTURA_RODAPE - MARGEM);
+            g.fillRect(xDaColuna(atual), MARGEM, larguraColuna(), yDaLinha(numeroFrames() + 1) + alturaRodape - MARGEM);
         }
         for (int coluna = 0; coluna < numeroColunas(); coluna++) {
             desenhaColuna(g, coluna, coluna < simulacao.posicao());
@@ -322,7 +338,7 @@ public final class TabelaPassos extends JComponent implements Scrollable {
         if (atual >= 0) {
             g.setColor(Tema.ACENTO);
             g.setStroke(new BasicStroke(2f));
-            g.drawRect(xDaColuna(atual), MARGEM, larguraColuna(), yDaLinha(numeroFrames() + 1) + ALTURA_RODAPE - MARGEM);
+            g.drawRect(xDaColuna(atual), MARGEM, larguraColuna(), yDaLinha(numeroFrames() + 1) + alturaRodape - MARGEM);
         }
         desenhaRotulos(g);
         g.dispose();
@@ -331,7 +347,7 @@ public final class TabelaPassos extends JComponent implements Scrollable {
     // Desenhados por último e presos à borda esquerda da área visível, para seguirem legíveis ao rolar.
     private void desenhaRotulos(Graphics2D g) {
         int esquerda = getVisibleRect().x;
-        int base = yDaLinha(numeroFrames() + 1) + ALTURA_RODAPE;
+        int base = yDaLinha(numeroFrames() + 1) + alturaRodape;
         g.setColor(getBackground());
         g.fillRect(esquerda, 0, MARGEM + LARGURA_ROTULOS, base + MARGEM);
         g.setColor(Tema.BORDA);
@@ -346,12 +362,12 @@ public final class TabelaPassos extends JComponent implements Scrollable {
         g.setFont(Tema.fonte(12.5f, true));
         g.setColor(Tema.TEXTO_SUAVE);
         int x = esquerda + MARGEM + 6;
-        centralizaVertical(g, "Referência", x, yDaLinha(LINHA_CABECALHO), ALTURA_CABECALHO);
+        centralizaVertical(g, "Referência", x, yDaLinha(LINHA_CABECALHO), alturaCabecalho);
         for (int frame = 0; frame < numeroFrames(); frame++) {
-            centralizaVertical(g, "Frame " + frame, x, yDaLinha(frame), ALTURA_FRAME);
+            centralizaVertical(g, "Frame " + frame, x, yDaLinha(frame), alturaFrame);
         }
-        centralizaVertical(g, "Resultado", x, yDaLinha(numeroFrames()), ALTURA_RODAPE);
-        centralizaVertical(g, "Saiu", x, yDaLinha(numeroFrames() + 1), ALTURA_RODAPE);
+        centralizaVertical(g, "Resultado", x, yDaLinha(numeroFrames()), alturaRodape);
+        centralizaVertical(g, "Saiu", x, yDaLinha(numeroFrames() + 1), alturaRodape);
     }
 
     private void desenhaColuna(Graphics2D g, int coluna, boolean processado) {
@@ -388,7 +404,7 @@ public final class TabelaPassos extends JComponent implements Scrollable {
             if (estado.vazio()) {
                 g.setFont(Tema.fonteMonoespacada(14f, false));
                 g.setColor(Tema.TEXTO_FUTURO);
-                centraliza(g, ".", x, y, largura, ALTURA_FRAME);
+                centraliza(g, ".", x, y, largura, alturaFrame);
                 continue;
             }
             boolean acessado = passo.acerto() && frame == passo.frame();
@@ -396,23 +412,23 @@ public final class TabelaPassos extends JComponent implements Scrollable {
                 // A célula cresce até o tamanho final enquanto aparece
                 int recuo = 4 + (int) Math.round((1 - entrada) * 8);
                 g.setColor(Tema.ENTROU_FUNDO);
-                g.fillRoundRect(x + recuo, y + recuo, largura - 2 * recuo, ALTURA_FRAME - 2 * recuo, 8, 8);
+                g.fillRoundRect(x + recuo, y + recuo, largura - 2 * recuo, alturaFrame - 2 * recuo, 8, 8);
                 g.setColor(Tema.ENTROU);
                 g.setStroke(new BasicStroke(1.5f));
-                g.drawRoundRect(x + recuo, y + recuo, largura - 2 * recuo, ALTURA_FRAME - 2 * recuo, 8, 8);
+                g.drawRoundRect(x + recuo, y + recuo, largura - 2 * recuo, alturaFrame - 2 * recuo, 8, 8);
             } else if (acessado) {
                 // Pulso: a borda começa mais grossa e volta à espessura normal
                 g.setColor(Tema.ACERTO);
                 g.setStroke(new BasicStroke((float) (2 + 3 * (1 - suaviza(t)))));
-                g.drawRoundRect(x + 4, y + 4, largura - 8, ALTURA_FRAME - 8, 8, 8);
+                g.drawRoundRect(x + 4, y + 4, largura - 8, alturaFrame - 8, 8, 8);
             }
             g.setFont(Tema.fonteMonoespacada(15f, entrou || acessado));
             g.setColor(entrou ? Tema.ENTROU : Tema.TEXTO);
-            centraliza(g, String.valueOf(estado.pagina()), x, y - 2, largura, ALTURA_FRAME);
+            centraliza(g, String.valueOf(estado.pagina()), x, y - 2, largura, alturaFrame);
 
             // Bits: R só nos algoritmos que o consultam; M sempre que ligado (decide a escrita em disco)
             g.setFont(Tema.fonte(9f, true));
-            int yBits = y + ALTURA_FRAME - 7;
+            int yBits = y + alturaFrame - 7;
             if (mostraBitR && estado.bitR()) {
                 g.setColor(Tema.ACENTO);
                 g.drawString("R", x + 7, yBits);
@@ -429,7 +445,7 @@ public final class TabelaPassos extends JComponent implements Scrollable {
             int yOrigem = yDaLinha(passo.frame());
             // Desce da altura de uma linha de frame para a da linha "Saiu", diminuindo até a fonte de lá
             int yAtual = (int) Math.round(yOrigem + saida * (ySaiu - yOrigem));
-            int alturaAtual = (int) Math.round(ALTURA_FRAME + saida * (ALTURA_RODAPE - ALTURA_FRAME));
+            int alturaAtual = (int) Math.round(alturaFrame + saida * (alturaRodape - alturaFrame));
             g.setFont(Tema.fonteMonoespacada((float) (15 - 2 * saida), true));
             g.setColor(Tema.SAIU);
             centraliza(g, String.valueOf(passo.paginaRemovida()), x, yAtual, largura, alturaAtual);
@@ -443,17 +459,17 @@ public final class TabelaPassos extends JComponent implements Scrollable {
         int yResultado = yDaLinha(numeroFrames());
         defineAlfa(g, suaviza(limita(t / 0.3)));
         g.setColor(passo.acerto() ? Tema.ACERTO_FUNDO : Tema.FALTA_FUNDO);
-        g.fillRoundRect(x + 4, yResultado + 4, largura - 8, ALTURA_RODAPE - 8, 6, 6);
+        g.fillRoundRect(x + 4, yResultado + 4, largura - 8, alturaRodape - 8, 6, 6);
         g.setFont(Tema.fonte(13f, true));
         g.setColor(passo.acerto() ? Tema.ACERTO : Tema.FALTA);
-        centraliza(g, passo.acerto() ? "✓" : "F", x, yResultado, largura, ALTURA_RODAPE);
+        centraliza(g, passo.acerto() ? "✓" : "F", x, yResultado, largura, alturaRodape);
         defineAlfa(g, 1.0);
 
         if (houveRemocao && saida >= 1.0) {
             g.setFont(Tema.fonteMonoespacada(13f, true));
             String texto = passo.paginaRemovida() + (passo.escreveuEmDisco() ? "↓" : "");
             g.setColor(passo.escreveuEmDisco() ? Tema.ESCRITA_EM_DISCO : Tema.SAIU);
-            centraliza(g, texto, x, ySaiu, largura, ALTURA_RODAPE);
+            centraliza(g, texto, x, ySaiu, largura, alturaRodape);
         }
     }
 
@@ -463,8 +479,8 @@ public final class TabelaPassos extends JComponent implements Scrollable {
     }
 
     // Triângulo na borda esquerda da célula do frame para onde o ponteiro do Clock aponta.
-    private static void desenhaPonteiro(Graphics2D g, int x, int y) {
-        int meio = y + ALTURA_FRAME / 2;
+    private void desenhaPonteiro(Graphics2D g, int x, int y) {
+        int meio = y + alturaFrame / 2;
         g.setColor(Tema.PONTEIRO);
         g.fillPolygon(new int[]{x + 1, x + 7, x + 1}, new int[]{meio - 5, meio, meio + 5}, 3);
     }
@@ -475,7 +491,7 @@ public final class TabelaPassos extends JComponent implements Scrollable {
         int esquerda = MARGEM;
         int direita = xDaColuna(numeroColunas());
         int topo = MARGEM;
-        int base = yDaLinha(numeroFrames() + 1) + ALTURA_RODAPE;
+        int base = yDaLinha(numeroFrames() + 1) + alturaRodape;
         for (int linha = LINHA_CABECALHO; linha <= numeroFrames() + 1; linha++) {
             g.drawLine(esquerda, yDaLinha(linha), direita, yDaLinha(linha));
         }
@@ -510,7 +526,7 @@ public final class TabelaPassos extends JComponent implements Scrollable {
 
     @Override
     public int getScrollableUnitIncrement(Rectangle visivel, int orientacao, int direcao) {
-        return orientacao == SwingConstants.HORIZONTAL ? larguraColuna() : ALTURA_FRAME;
+        return orientacao == SwingConstants.HORIZONTAL ? larguraColuna() : alturaFrame;
     }
 
     @Override
