@@ -2,6 +2,9 @@ package br.ufc.so.alocacao.visual;
 
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontFormatException;
+import java.io.IOException;
+import java.io.InputStream;
 import javax.swing.BorderFactory;
 import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
@@ -51,12 +54,31 @@ public final class Tema {
         return luminancia < 150 ? Color.WHITE : TEXTO;
     }
 
+    // Fontes embutidas no projeto (licença SIL OFL 1.1): as fontes lógicas do Java (SansSerif, Monospaced)
+    // viram fontes diferentes em cada sistema operacional, e a interface deixaria de ter a mesma aparência.
+    private static final Font SEM_SERIFA = carrega("Inter-Regular.otf", Font.SANS_SERIF, Font.PLAIN);
+    private static final Font SEM_SERIFA_NEGRITO = carrega("Inter-SemiBold.otf", Font.SANS_SERIF, Font.BOLD);
+    private static final Font MONOESPACADA = carrega("JetBrainsMono-Regular.ttf", Font.MONOSPACED, Font.PLAIN);
+    private static final Font MONOESPACADA_NEGRITO = carrega("JetBrainsMono-Bold.ttf", Font.MONOSPACED, Font.BOLD);
+
+    // Se o arquivo não puder ser lido, usa a fonte lógica equivalente, para que a janela abra de qualquer forma.
+    private static Font carrega(String arquivo, String alternativa, int estilo) {
+        try (InputStream entrada = Tema.class.getResourceAsStream("/fontes/" + arquivo)) {
+            if (entrada != null) {
+                return Font.createFont(Font.TRUETYPE_FONT, entrada);
+            }
+        } catch (IOException | FontFormatException erro) {
+            // segue para a alternativa
+        }
+        return new Font(alternativa, estilo, 12);
+    }
+
     public static Font fonte(float tamanho, boolean negrito) {
-        return new Font(Font.SANS_SERIF, negrito ? Font.BOLD : Font.PLAIN, 12).deriveFont(tamanho);
+        return (negrito ? SEM_SERIFA_NEGRITO : SEM_SERIFA).deriveFont(tamanho);
     }
 
     public static Font fonteMonoespacada(float tamanho, boolean negrito) {
-        return new Font(Font.MONOSPACED, negrito ? Font.BOLD : Font.PLAIN, 12).deriveFont(tamanho);
+        return (negrito ? MONOESPACADA_NEGRITO : MONOESPACADA).deriveFont(tamanho);
     }
 
     public static void aplica() {

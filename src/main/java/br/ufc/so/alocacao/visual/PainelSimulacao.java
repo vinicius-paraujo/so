@@ -77,7 +77,7 @@ public final class PainelSimulacao extends JPanel {
     private final JLabel buracos = valorDeEstatistica();
     private final JLabel maiorBuraco = valorDeEstatistica();
     private final JLabel usoEfetivo = valorDeEstatistica();
-    private final Botao botaoReiniciar = new Botao("⟲ Reiniciar", false);
+    private final Botao botaoReiniciar = new Botao("↺ Reiniciar", false);
     private final Botao botaoVoltar = new Botao("◀ Voltar", false);
     private final Botao botaoAvancar = new Botao("Avançar ▶", true);
     private final Botao botaoReproduzir = new Botao("▶ Reproduzir", false);
@@ -493,7 +493,7 @@ public final class PainelSimulacao extends JPanel {
         botaoVoltar.setEnabled(simulacao.podeVoltar());
         botaoAvancar.setEnabled(simulacao.podeAvancar());
         botaoReproduzir.setEnabled(temporizador.isRunning() || simulacao.podeAvancar());
-        botaoReproduzir.setText(temporizador.isRunning() ? "❚❚ Pausar" : "▶ Reproduzir");
+        botaoReproduzir.setText(temporizador.isRunning() ? "‖ Pausar" : "▶ Reproduzir");
         atualizando = false;
     }
 
