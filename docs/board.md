@@ -17,12 +17,12 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| A-14 | Revisão aprofundada do código | A-12, A-13 | — | Código revisado linha a linha pela equipe; verificação da ADR-0004 sem resultados. |
 
 ## Em andamento
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
+| A-14 | Revisão aprofundada do código | A-12, A-13 | Marcos | Código revisado linha a linha pela equipe; verificação da ADR-0004 sem resultados. |
 
 ## Revisão
 
