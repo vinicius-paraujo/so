@@ -21,6 +21,7 @@ import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.InputMap;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFileChooser;
@@ -82,6 +83,7 @@ public final class PainelSimulacao extends JPanel {
     private final Botao botaoAvancar = new Botao("Avançar ▶", true);
     private final Botao botaoFim = new Botao("Ir ao fim ⏭", false);
     private final JSlider velocidade = new JSlider(1, 10, 5);
+    private final JCheckBox caixaAnimacoes = new JCheckBox("Animações", true);
     private final Timer temporizador = new Timer(600, evento -> passoAutomatico());
 
     public PainelSimulacao() {
@@ -96,9 +98,7 @@ public final class PainelSimulacao extends JPanel {
         setFocusable(true);
         tabela.aoEscolherPasso(posicao -> {
             requestFocusInWindow();
-            pausa();
-            simulacao.irPara(posicao);
-            atualiza();
+            mova(() -> simulacao.irPara(posicao));
         });
         atualiza();
     }
@@ -166,6 +166,10 @@ public final class PainelSimulacao extends JPanel {
         return simulacao;
     }
 
+    void defineAnimacoes(boolean ligadas) {
+        caixaAnimacoes.setSelected(ligadas);
+    }
+
     TabelaPassos tabela() {
         return tabela;
     }
@@ -183,8 +187,20 @@ public final class PainelSimulacao extends JPanel {
             return;
         }
         pausa();
+        int antes = simulacao.posicao();
         movimento.run();
+        tabela.defineDuracaoAnimacao(TabelaPassos.DURACAO_ANIMACAO_MS);
+        anima(antes);
         atualiza();
+    }
+
+    // Só a ida para o passo seguinte é animada; qualquer outro movimento mostra o estado final na hora.
+    private void anima(int posicaoAnterior) {
+        if (simulacao.posicao() == posicaoAnterior + 1) {
+            tabela.animaPassoAtual();
+        } else {
+            tabela.interrompeAnimacao();
+        }
     }
 
     private void pausa() {
@@ -198,7 +214,11 @@ public final class PainelSimulacao extends JPanel {
             atualiza();
             return;
         }
+        int antes = simulacao.posicao();
         simulacao.avanca();
+        // A transição termina antes do passo seguinte da reprodução
+        tabela.defineDuracaoAnimacao(atrasoDoPasso() * 4 / 5);
+        anima(antes);
         atualiza();
     }
 
@@ -415,6 +435,12 @@ public final class PainelSimulacao extends JPanel {
         velocidade.setOpaque(false);
         velocidade.setPreferredSize(new Dimension(140, velocidade.getPreferredSize().height));
         velocidade.addChangeListener(evento -> temporizador.setDelay(atrasoDoPasso()));
+        caixaAnimacoes.setFocusable(false);
+        caixaAnimacoes.setOpaque(false);
+        caixaAnimacoes.setFont(Tema.fonte(12.5f, false));
+        caixaAnimacoes.setForeground(Tema.TEXTO);
+        caixaAnimacoes.setToolTipText("Transição curta ao avançar um passo: a página que sai desce e a nova aparece");
+        caixaAnimacoes.addItemListener(evento -> tabela.defineAnimacoes(caixaAnimacoes.isSelected()));
         JLabel atalhos = new JLabel("Atalhos: ← → espaço Home End");
         atalhos.setFont(Tema.fonte(12f, false));
         atalhos.setForeground(Tema.TEXTO_SUAVE);
@@ -422,6 +448,8 @@ public final class PainelSimulacao extends JPanel {
         direita.setOpaque(false);
         direita.add(rotuloSuave("Velocidade"));
         direita.add(velocidade);
+        direita.add(Box.createHorizontalStrut(12));
+        direita.add(caixaAnimacoes);
         direita.add(Box.createHorizontalStrut(12));
         direita.add(atalhos);
 

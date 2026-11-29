@@ -5,6 +5,7 @@ import br.ufc.so.paginacao.nucleo.Passo;
 import br.ufc.so.paginacao.nucleo.Referencia;
 import br.ufc.so.paginacao.nucleo.Resultado;
 
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -20,6 +21,7 @@ import javax.swing.JComponent;
 import javax.swing.JViewport;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
+import javax.swing.Timer;
 import javax.swing.ToolTipManager;
 
 // Tabela frames × passos, como nos livros: uma coluna por referência, uma linha por frame, e embaixo o
@@ -44,8 +46,18 @@ public final class TabelaPassos extends JComponent implements Scrollable {
     record Celula(int coluna, int linha) {
     }
 
+    // Transição ao avançar um passo: a página removida desce até a linha "Saiu", depois a nova página
+    // aparece no frame; num acerto, a borda do frame acessado pulsa. Só a coluna recém-processada anima.
+    static final int DURACAO_ANIMACAO_MS = 450;
+
     private SimulacaoPassoAPasso simulacao;
     private IntConsumer aoEscolherPasso = posicao -> { };
+    private boolean animacoes = true;
+    private int duracaoAnimacao = DURACAO_ANIMACAO_MS;
+    private int colunaAnimada = -1;
+    private long inicioAnimacao;
+    private double progresso = 1.0;
+    private final Timer animador = new Timer(15, evento -> avancaAnimacao());
 
     public TabelaPassos() {
         setOpaque(true);
@@ -66,9 +78,88 @@ public final class TabelaPassos extends JComponent implements Scrollable {
     }
 
     public void mostra(SimulacaoPassoAPasso novaSimulacao) {
+        interrompeAnimacao();
         simulacao = novaSimulacao;
         revalidate();
         repaint();
+    }
+
+    // ---- animação ----
+
+    public void defineAnimacoes(boolean ligadas) {
+        animacoes = ligadas;
+        if (!ligadas) {
+            interrompeAnimacao();
+        }
+    }
+
+    public boolean animacoesLigadas() {
+        return animacoes;
+    }
+
+    // Na reprodução rápida, a transição encurta para terminar antes do passo seguinte.
+    public void defineDuracaoAnimacao(int milissegundos) {
+        duracaoAnimacao = Math.max(1, Math.min(DURACAO_ANIMACAO_MS, milissegundos));
+    }
+
+    // Anima a chegada ao passo atual. Chamado só quando se avança exatamente um passo.
+    public void animaPassoAtual() {
+        if (!animacoes || simulacao == null || simulacao.noInicio()) {
+            interrompeAnimacao();
+            return;
+        }
+        colunaAnimada = simulacao.posicao() - 1;
+        progresso = 0.0;
+        inicioAnimacao = System.nanoTime();
+        animador.start();
+        repaint();
+    }
+
+    // Mostra na hora o estado final. Todo movimento que não é "avançar um passo" (voltar, reiniciar,
+    // saltar, ir ao fim) passa por aqui, então nunca exibe quadros intermediários.
+    public void interrompeAnimacao() {
+        animador.stop();
+        colunaAnimada = -1;
+        progresso = 1.0;
+        repaint();
+    }
+
+    boolean animando() {
+        return colunaAnimada >= 0;
+    }
+
+    double progresso() {
+        return progresso;
+    }
+
+    // Para inspecionar um quadro intermediário: fixa o progresso e para o relógio da animação.
+    void congelaAnimacao(double novoProgresso) {
+        animador.stop();
+        progresso = novoProgresso;
+        repaint();
+    }
+
+    private void avancaAnimacao() {
+        double decorrido = (System.nanoTime() - inicioAnimacao) / 1_000_000.0;
+        progresso = Math.min(1.0, decorrido / duracaoAnimacao);
+        if (progresso >= 1.0) {
+            interrompeAnimacao();
+        } else {
+            repaint();
+        }
+    }
+
+    private static double limita(double valor) {
+        return Math.max(0.0, Math.min(1.0, valor));
+    }
+
+    // Desaceleração no fim do movimento (ease-out cúbico)
+    private static double suaviza(double t) {
+        return 1 - Math.pow(1 - t, 3);
+    }
+
+    private static void defineAlfa(Graphics2D g, double alfa) {
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) limita(alfa)));
     }
 
     public void aoEscolherPasso(IntConsumer acao) {
@@ -281,27 +372,38 @@ public final class TabelaPassos extends JComponent implements Scrollable {
             return;
         }
 
+        // Fases da transição desta coluna (todas valem 1 fora da animação)
+        double t = coluna == colunaAnimada ? progresso : 1.0;
+        boolean houveRemocao = passo.paginaRemovida() != null;
+        double saida = suaviza(limita(t / 0.5));
+        double entrada = houveRemocao ? suaviza(limita((t - 0.35) / 0.65)) : suaviza(t);
+        int ySaiu = yDaLinha(numeroFrames() + 1);
+
         boolean mostraBitR = usaBitR();
         for (int frame = 0; frame < numeroFrames(); frame++) {
             EstadoFrame estado = passo.depois().get(frame);
             int y = yDaLinha(frame);
+            boolean entrou = !passo.acerto() && frame == passo.frame();
+            defineAlfa(g, entrou ? entrada : 1.0);
             if (estado.vazio()) {
                 g.setFont(Tema.fonteMonoespacada(14f, false));
                 g.setColor(Tema.TEXTO_FUTURO);
                 centraliza(g, ".", x, y, largura, ALTURA_FRAME);
                 continue;
             }
-            boolean entrou = !passo.acerto() && frame == passo.frame();
             boolean acessado = passo.acerto() && frame == passo.frame();
             if (entrou) {
+                // A célula cresce até o tamanho final enquanto aparece
+                int recuo = 4 + (int) Math.round((1 - entrada) * 8);
                 g.setColor(Tema.ENTROU_FUNDO);
-                g.fillRoundRect(x + 4, y + 4, largura - 8, ALTURA_FRAME - 8, 8, 8);
+                g.fillRoundRect(x + recuo, y + recuo, largura - 2 * recuo, ALTURA_FRAME - 2 * recuo, 8, 8);
                 g.setColor(Tema.ENTROU);
                 g.setStroke(new BasicStroke(1.5f));
-                g.drawRoundRect(x + 4, y + 4, largura - 8, ALTURA_FRAME - 8, 8, 8);
+                g.drawRoundRect(x + recuo, y + recuo, largura - 2 * recuo, ALTURA_FRAME - 2 * recuo, 8, 8);
             } else if (acessado) {
+                // Pulso: a borda começa mais grossa e volta à espessura normal
                 g.setColor(Tema.ACERTO);
-                g.setStroke(new BasicStroke(2f));
+                g.setStroke(new BasicStroke((float) (2 + 3 * (1 - suaviza(t)))));
                 g.drawRoundRect(x + 4, y + 4, largura - 8, ALTURA_FRAME - 8, 8, 8);
             }
             g.setFont(Tema.fonteMonoespacada(15f, entrou || acessado));
@@ -320,6 +422,18 @@ public final class TabelaPassos extends JComponent implements Scrollable {
                 g.drawString("M", x + largura - 7 - g.getFontMetrics().stringWidth("M"), yBits);
             }
         }
+        defineAlfa(g, 1.0);
+
+        // A página removida desce do frame até a linha "Saiu"
+        if (houveRemocao && saida < 1.0) {
+            int yOrigem = yDaLinha(passo.frame());
+            // Desce da altura de uma linha de frame para a da linha "Saiu", diminuindo até a fonte de lá
+            int yAtual = (int) Math.round(yOrigem + saida * (ySaiu - yOrigem));
+            int alturaAtual = (int) Math.round(ALTURA_FRAME + saida * (ALTURA_RODAPE - ALTURA_FRAME));
+            g.setFont(Tema.fonteMonoespacada((float) (15 - 2 * saida), true));
+            g.setColor(Tema.SAIU);
+            centraliza(g, String.valueOf(passo.paginaRemovida()), x, yAtual, largura, alturaAtual);
+        }
 
         if (passo.ponteiroDepois() != null) {
             desenhaPonteiro(g, x, yDaLinha(passo.ponteiroDepois()));
@@ -327,14 +441,15 @@ public final class TabelaPassos extends JComponent implements Scrollable {
 
         // Resultado: letra além da cor, para não depender só dela
         int yResultado = yDaLinha(numeroFrames());
+        defineAlfa(g, suaviza(limita(t / 0.3)));
         g.setColor(passo.acerto() ? Tema.ACERTO_FUNDO : Tema.FALTA_FUNDO);
         g.fillRoundRect(x + 4, yResultado + 4, largura - 8, ALTURA_RODAPE - 8, 6, 6);
         g.setFont(Tema.fonte(13f, true));
         g.setColor(passo.acerto() ? Tema.ACERTO : Tema.FALTA);
         centraliza(g, passo.acerto() ? "✓" : "F", x, yResultado, largura, ALTURA_RODAPE);
+        defineAlfa(g, 1.0);
 
-        if (passo.paginaRemovida() != null) {
-            int ySaiu = yDaLinha(numeroFrames() + 1);
+        if (houveRemocao && saida >= 1.0) {
             g.setFont(Tema.fonteMonoespacada(13f, true));
             String texto = passo.paginaRemovida() + (passo.escreveuEmDisco() ? "↓" : "");
             g.setColor(passo.escreveuEmDisco() ? Tema.ESCRITA_EM_DISCO : Tema.SAIU);

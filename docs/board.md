@@ -19,7 +19,6 @@ ADRs de que ele depende estão aceitas.
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
 | P-15 | Comparação lado a lado (opcional, C8) | P-10 | — | O mesmo traço em dois painéis com algoritmo e frames próprios, avançando juntos; demonstra a anomalia de Belady (FIFO 3 × 4 frames). |
-| P-16 | Transições animadas (opcional, C9) | P-10 | — | Página entrando e saindo com transição curta; opção para desligar; Voltar e Reiniciar continuam exatos. |
 | P-17 | Arrastar o `.trace` para a janela (opcional, C10) | P-10 | — | Soltar um arquivo na janela carrega o traço como o seletor de arquivo. |
 | P-11 | README | P-09 | — | Qualquer pessoa compila e executa os três traços seguindo só o README. |
 | P-12 | Documento de decisões e análise de Belady | P-09 | — | Estruturas, módulos e padrões descritos; tabela de todos os algoritmos nos dois traços; algoritmos com anomalia identificados e explicados; sem referências a `docs/`. |
@@ -49,3 +48,4 @@ ADRs de que ele depende estão aceitas.
 | P-08 | LFU e MFU | P-04 | Tiago | Oráculos de LFU e MFU passando; contador zerado na evicção. |
 | P-09 | Saída: resumo e verbose | P-05, P-06, P-07, P-08 | Tiago | Resumo e 10 primeiras linhas do verbose idênticos ao enunciado. |
 | P-10 | Bônus: simulação visual | P-09, ADR-0007 | Tiago | Itens do bônus do enunciado atendidos com qualquer algoritmo, frames e traço; critérios C1 a C7 do RNF01 atendidos. |
+| P-16 | Transições animadas (opcional, C9) | P-10 | Tiago | Página entrando e saindo com transição curta; opção para desligar; Voltar e Reiniciar continuam exatos. |
