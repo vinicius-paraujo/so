@@ -82,11 +82,11 @@ public final class PainelSimulacao extends JPanel {
     private final JLabel metricaTaxa = valorDeMetrica();
     private final JLabel metricaEviccoes = valorDeMetrica();
     private final JLabel metricaEscritas = valorDeMetrica();
-    private final Botao botaoReiniciar = new Botao("⟲ Reiniciar", false);
+    private final Botao botaoReiniciar = new Botao("↺ Reiniciar", false);
     private final Botao botaoVoltar = new Botao("◀ Voltar", false);
     private final Botao botaoReproduzir = new Botao("▶ Reproduzir", false);
     private final Botao botaoAvancar = new Botao("Avançar ▶", true);
-    private final Botao botaoFim = new Botao("Ir ao fim ⏭", false);
+    private final Botao botaoFim = new Botao("Ir ao fim ⇥", false);
     private final JSlider velocidade = new JSlider(1, 10, 5);
     private final JCheckBox caixaAnimacoes = new JCheckBox("Animações", true);
     private final Timer temporizador = new Timer(600, evento -> passoAutomatico());
@@ -353,7 +353,7 @@ public final class PainelSimulacao extends JPanel {
         botaoAvancar.setEnabled(carregado && !simulacao.noFim());
         botaoFim.setEnabled(carregado && !simulacao.noFim());
         botaoReproduzir.setEnabled(carregado);
-        botaoReproduzir.setText(temporizador.isRunning() ? "⏸ Pausar" : "▶ Reproduzir");
+        botaoReproduzir.setText(temporizador.isRunning() ? "‖ Pausar" : "▶ Reproduzir");
 
         if (!carregado) {
             rotuloPasso.setText("Nenhum traço carregado");
