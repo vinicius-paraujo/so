@@ -5,13 +5,12 @@ Para mover um cartão, recorte a linha da tabela de origem e cole na tabela de d
 Um cartão só entra em **A fazer** quando todas as suas dependências estão em **Concluído** e as
 ADRs de que ele depende estão aceitas.
 
-**Pendências:** a lacuna H03 (`architecture.md` §1.3) foi resolvida pela equipe em A-08 e pode mudar se o professor responder diferente; as demais hipóteses são confirmadas nos cartões que as implementam. Os critérios de interface (RNF01) foram aprovados em 2026-11-28 (`architecture.md` §1.2.1).
+**Pendências:** todos os cartões concluídos. Seguem em aberto, fora do board: H03 e H08 (`architecture.md` §1.3), a perguntar ao professor, e as duas linhas em branco antes de `Blocos ativos` (`revisao.md`, R1).
 
 ## Backlog
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| A-15 | Roteiro da apresentação | A-14 | — | Falas divididas; cada decisão explicável sem consultar `docs/`. |
 
 ## A fazer
 
@@ -22,7 +21,6 @@ ADRs de que ele depende estão aceitas.
 
 | ID | Título | Dependências | Responsável | Critério de pronto |
 |---|---|---|---|---|
-| A-14 | Revisão aprofundada do código | A-12, A-13 | Marcos | Código revisado linha a linha pela equipe; verificação da ADR-0004 sem resultados. |
 
 ## Revisão
 
@@ -50,3 +48,5 @@ ADRs de que ele depende estão aceitas.
 | A-18 | Arrastar roteiro para a janela (opcional, C10) | A-10 | Tiago | Soltar um arquivo `.cmd` na janela carrega o roteiro como o seletor de arquivo. |
 | A-12 | README | A-10 | Tiago | Qualquer pessoa compila, executa a CLI, carrega um roteiro e abre a simulação visual seguindo só o README. |
 | A-13 | Documento de decisões de implementação | A-10 | Tiago | Estruturas de dados (incluindo o bloco), classes/módulos e padrões descritos, sem referências a `docs/`. |
+| A-14 | Revisão aprofundada do código | A-12, A-13 | Marcos | Código revisado linha a linha pela equipe; verificação da ADR-0004 sem resultados. |
+| A-15 | Roteiro da apresentação | A-14 | Marcos | Falas divididas; cada decisão explicável sem consultar `docs/`. |
