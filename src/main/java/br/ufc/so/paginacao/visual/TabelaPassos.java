@@ -305,7 +305,7 @@ public final class TabelaPassos extends JComponent implements Scrollable {
         if (numeroColunas() == 0) {
             g.setColor(Tema.TEXTO_SUAVE);
             g.setFont(Tema.fonte(14f, false));
-            g.drawString("Abra um arquivo .trace para começar.", MARGEM + 8, MARGEM + 28);
+            g.drawString("Abra um arquivo .trace ou arraste-o para a janela.", MARGEM + 8, MARGEM + 28);
             g.dispose();
             return;
         }

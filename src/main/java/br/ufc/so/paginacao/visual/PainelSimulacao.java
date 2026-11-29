@@ -7,6 +7,8 @@ import br.ufc.so.paginacao.nucleo.Referencia;
 import br.ufc.so.paginacao.nucleo.Simulador;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -17,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -68,7 +71,8 @@ public final class PainelSimulacao extends JPanel {
 
     private final JComboBox<OpcaoAlgoritmo> listaAlgoritmos = new JComboBox<>(ALGORITMOS.toArray(OpcaoAlgoritmo[]::new));
     private final JSpinner campoFrames = new JSpinner(new SpinnerNumberModel(3, 1, MAXIMO_FRAMES, 1));
-    private final JLabel rotuloArquivo = new JLabel("Nenhum traço carregado");
+    private final JLabel rotuloArquivo =
+            new JLabel("Nenhum traço carregado: abra um ou arraste um arquivo .trace para a janela");
     private final TabelaPassos tabela = new TabelaPassos();
     private final JLabel rotuloPasso = new JLabel();
     private final JTextArea explicacao = new JTextArea();
@@ -85,6 +89,8 @@ public final class PainelSimulacao extends JPanel {
     private final JSlider velocidade = new JSlider(1, 10, 5);
     private final JCheckBox caixaAnimacoes = new JCheckBox("Animações", true);
     private final Timer temporizador = new Timer(600, evento -> passoAutomatico());
+    private Consumer<String> avisaErro = mensagem -> JOptionPane.showMessageDialog(this, mensagem,
+            "Arquivo .trace inválido", JOptionPane.ERROR_MESSAGE);
 
     public PainelSimulacao() {
         super(new BorderLayout());
@@ -93,6 +99,7 @@ public final class PainelSimulacao extends JPanel {
         add(areaCentral(), BorderLayout.CENTER);
         add(barraDeControles(), BorderLayout.SOUTH);
         configuraAtalhos();
+        configuraSoltura();
         // Os demais componentes não recebem foco; sem um dono de foco dentro da tela, o foco ficaria
         // na própria janela e as teclas não chegariam aos atalhos
         setFocusable(true);
@@ -251,8 +258,8 @@ public final class PainelSimulacao extends JPanel {
 
         if (!carregado) {
             rotuloPasso.setText("Nenhum traço carregado");
-            explicacao.setText("Abra um arquivo .trace para começar. Depois escolha o algoritmo e o número de "
-                    + "frames no topo da janela.");
+            explicacao.setText("Abra um arquivo .trace (ou arraste-o para a janela) para começar. Depois escolha "
+                    + "o algoritmo e o número de frames no topo da janela.");
             for (JLabel metrica : List.of(metricaReferencias, metricaFaltas, metricaTaxa, metricaEviccoes,
                     metricaEscritas)) {
                 metrica.setText("—");
@@ -289,15 +296,41 @@ public final class PainelSimulacao extends JPanel {
         JFileChooser seletor = new JFileChooser(Files.isDirectory(Path.of("traces")) ? Path.of("traces").toFile() : null);
         seletor.setDialogTitle("Abrir arquivo de referências");
         seletor.setFileFilter(new FileNameExtensionFilter("Arquivos de referências (*.trace)", "trace"));
-        if (seletor.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
-            return;
+        if (seletor.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            abre(seletor.getSelectedFile().toPath());
         }
+    }
+
+    // Caminho comum do seletor de arquivo e do arquivo arrastado: erros viram um aviso na tela.
+    void abre(Path caminho) {
         pausa();
         try {
-            carrega(seletor.getSelectedFile().toPath());
+            carrega(caminho);
         } catch (ErroDeEntrada erro) {
-            JOptionPane.showMessageDialog(this, erro.getMessage(), "Arquivo .trace inválido",
-                    JOptionPane.ERROR_MESSAGE);
+            avisaErro.accept(erro.getMessage());
+        }
+    }
+
+    void defineAvisoDeErro(Consumer<String> aviso) {
+        avisaErro = aviso;
+    }
+
+    // Soltar um arquivo em qualquer ponto da janela o abre. Componentes que já trazem um receptor próprio
+    // (como a área de texto, que aceita texto colado) passam a usar este, senão recusariam o arquivo.
+    private void configuraSoltura() {
+        ReceptorDeTraco receptor = new ReceptorDeTraco(this::abre);
+        setTransferHandler(receptor);
+        trocaReceptores(this, receptor);
+    }
+
+    private static void trocaReceptores(Container conteiner, ReceptorDeTraco receptor) {
+        for (Component filho : conteiner.getComponents()) {
+            if (filho instanceof JComponent componente && componente.getTransferHandler() != null) {
+                componente.setTransferHandler(receptor);
+            }
+            if (filho instanceof Container filhoConteiner) {
+                trocaReceptores(filhoConteiner, receptor);
+            }
         }
     }
 
@@ -333,7 +366,7 @@ public final class PainelSimulacao extends JPanel {
             resimula(simulacao == null ? 0 : simulacao.posicao());
         });
         Botao abrir = new Botao("Abrir traço…", true);
-        abrir.setToolTipText("Escolhe um arquivo .trace");
+        abrir.setToolTipText("Escolhe um arquivo .trace; também dá para arrastar o arquivo para a janela");
         abrir.addActionListener(evento -> escolheTraco());
 
         JPanel direita = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 6));
