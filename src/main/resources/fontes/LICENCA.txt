@@ -1,0 +1,10 @@
+Fontes incluídas na interface gráfica, sem modificações:
+
+Inter (Inter-Regular.otf, Inter-SemiBold.otf)
+Copyright © 2020 The Inter Project Authors (https://github.com/rsms/inter)
+
+JetBrains Mono (JetBrainsMono-Regular.ttf, JetBrainsMono-Bold.ttf)
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is available with a FAQ at: https://openfontlicense.org
