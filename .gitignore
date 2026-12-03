@@ -1,7 +1,6 @@
-.gradle/
 build/
-out/
-.idea/
-*.iml
-.vscode/
-bin/
+simulador
+simulador_huge
+teste_desempenho
+teste_desempenho_huge
+*.o
