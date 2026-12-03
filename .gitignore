@@ -1,6 +1,6 @@
 build/
-simulador
-simulador_huge
-teste_desempenho
-teste_desempenho_huge
+/simulador
+/simulador_huge
+/teste_desempenho
+/teste_desempenho_huge
 *.o
