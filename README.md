@@ -71,7 +71,7 @@ sudo sysctl -w vm.nr_hugepages=0
 ## Outros comandos
 
 ```bash
-make        # compila os executáveis
-make test   # executa os testes
-make clean  # remove os arquivos gerados
+make         # compila os executáveis
+make test    # executa os testes
+make clean   # remove os arquivos gerados
 ```
